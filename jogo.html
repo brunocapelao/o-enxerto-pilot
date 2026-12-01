@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>O Enxerto v7.5 · Quimera Viva (Shogun 1D + Lootbound 5×4 + Spore)</title>
+  <title>O Enxerto v8.0 · Combate Fluido + Drag-and-Drop 5×4 + Reações Alquímicas</title>
   <style>
     :root {
       --bg: #060b09;
@@ -40,13 +40,13 @@
       60% { transform: translate(-3px, -1px); }
       80% { transform: translate(3px, 1px); }
     }
-    .shake { animation: screenShake 0.28s ease-in-out; }
+    .shake { animation: screenShake 0.26s ease-in-out; }
 
     @keyframes floatUp {
       0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
-      18% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
-      80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -40px) scale(0.92); }
+      18% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+      80% { opacity: 1; transform: translate(-50%, -28px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
     }
 
     @keyframes pulseWarn {
@@ -55,8 +55,14 @@
     }
 
     @keyframes pulseSynapse {
-      0%, 100% { opacity: 0.72; stroke-dashoffset: 0; }
-      50% { opacity: 1; stroke-dashoffset: -12; }
+      0%, 100% { opacity: 0.78; stroke-dashoffset: 0; }
+      50% { opacity: 1; stroke-dashoffset: -14; }
+    }
+
+    @keyframes beamFade {
+      0% { opacity: 0; transform: scaleX(0.3); }
+      25% { opacity: 1; transform: scaleX(1); }
+      100% { opacity: 0; transform: scaleX(1); }
     }
 
     header.topbar {
@@ -84,7 +90,7 @@
       border: 1px solid var(--border-hi);
       border-radius: 999px;
       padding: 4px 10px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -104,7 +110,7 @@
       color: var(--text);
       border-radius: 9px;
       padding: 7px 11px;
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
@@ -119,7 +125,6 @@
     .btn.primary { background: var(--accent); color: #07120c; border-color: var(--accent); }
     .btn.primary:hover:not(:disabled) { background: #bef264; }
     .btn.gold { background: rgba(250, 204, 21, 0.16); border-color: var(--gold); color: #fef08a; }
-    .btn.gold:hover:not(:disabled) { background: rgba(250, 204, 21, 0.28); }
     .btn.cyan { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: #bae6fd; }
 
     /* SPLIT-SCREEN WORKSPACE */
@@ -158,11 +163,31 @@
       color: #fef08a;
       border-radius: 9px;
       padding: 7px 10px;
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       margin-bottom: 10px;
     }
 
-    /* WAVE CLEAR & LOOTBOUND BOSS DRAFT */
+    /* TURN BUDGET BAR */
+    .budget-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .budget-chip {
+      font-size: 0.73rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #09120e;
+      color: var(--muted);
+    }
+    .budget-chip.ready-move { border-color: var(--cyan); color: #bae6fd; background: rgba(56, 189, 248, 0.14); }
+    .budget-chip.ready-atk { border-color: var(--accent); color: #d9f99d; background: rgba(163, 230, 53, 0.15); }
+    .budget-chip.ready-inv { border-color: var(--gold); color: #fef08a; background: rgba(250, 204, 21, 0.13); }
+
+    /* WAVE CLEAR & DRAFT */
     .wave-banner {
       background: linear-gradient(135deg, rgba(163, 230, 53, 0.16), rgba(192, 132, 252, 0.12));
       border: 1.5px solid var(--accent);
@@ -170,15 +195,8 @@
       padding: 12px;
       margin-bottom: 11px;
     }
-    .draft-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    @media (max-width: 600px) {
-      .draft-grid { grid-template-columns: 1fr; }
-    }
+    .draft-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 600px) { .draft-grid { grid-template-columns: 1fr; } }
     .draft-card {
       background: #0d1814;
       border: 1.5px solid var(--border-hi);
@@ -192,11 +210,7 @@
       gap: 6px;
       transition: all 0.15s ease;
     }
-    .draft-card:hover {
-      border-color: var(--gold);
-      background: #142720;
-      transform: translateY(-2px);
-    }
+    .draft-card:hover { border-color: var(--gold); background: #142720; transform: translateY(-2px); }
     .draft-boss-warn {
       font-size: 0.7rem;
       color: #f3e8ff;
@@ -206,13 +220,27 @@
       padding: 4px 6px;
     }
 
-    /* ==================== LEFT: SHOGUN 1D COMBAT STRIP ==================== */
+    /* ==================== LEFT: ANIMATED 1D STAGE ==================== */
+    .strip-stage {
+      position: relative;
+      margin-bottom: 10px;
+    }
     .strip-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
-      margin-bottom: 10px;
       position: relative;
+    }
+    .beam-fx {
+      position: absolute;
+      top: 46%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), #fff, var(--cyan));
+      box-shadow: 0 0 14px var(--gold);
+      z-index: 20;
+      pointer-events: none;
+      animation: beamFade 0.3s ease-out forwards;
     }
     .strip-cell {
       min-width: 0;
@@ -227,64 +255,45 @@
       justify-content: space-between;
       position: relative;
       text-align: center;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      transition: transform 0.18s ease, border-color 0.16s ease, background 0.16s ease;
     }
     .strip-cell.threat {
-      background: repeating-linear-gradient(-45deg, rgba(251, 113, 133, 0.19), rgba(251, 113, 133, 0.19) 6px, rgba(10, 20, 16, 0.92) 6px, rgba(10, 20, 16, 0.92) 12px);
+      background: repeating-linear-gradient(-45deg, rgba(251, 113, 133, 0.2), rgba(251, 113, 133, 0.2) 6px, rgba(10, 20, 16, 0.92) 6px, rgba(10, 20, 16, 0.92) 12px);
       border-color: var(--danger);
     }
-    .strip-cell.acid {
-      box-shadow: inset 0 -12px 16px rgba(163, 230, 53, 0.25);
-    }
+    .strip-cell.acid { box-shadow: inset 0 -13px 16px rgba(163, 230, 53, 0.26); }
     .strip-cell.player-cell {
       border-color: var(--accent);
       background: linear-gradient(180deg, rgba(163, 230, 53, 0.14), #0a1410);
     }
-    .strip-cell.preview-hit {
-      outline: 2.5px solid var(--gold);
-      outline-offset: -2px;
-    }
+    .strip-cell.preview-hit { outline: 2.5px solid var(--gold); outline-offset: -2px; }
     .strip-cell.clickable-step { cursor: pointer; }
-    .strip-cell.clickable-step:hover {
-      border-color: var(--cyan);
-      background: rgba(56, 189, 248, 0.14);
-    }
+    .strip-cell.clickable-step:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
     .strip-cell.clickable-swap {
       cursor: pointer;
       border-color: var(--cyan);
       box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.22);
     }
-    .strip-cell.clickable-swap:hover {
-      background: rgba(56, 189, 248, 0.2);
-      transform: translateY(-2px);
-    }
-    .strip-cell.flash-hit {
-      background: rgba(251, 113, 133, 0.42) !important;
-      border-color: #fff !important;
-      transform: scale(1.05);
-    }
-    .strip-cell.flash-boom {
-      background: rgba(250, 204, 21, 0.45) !important;
-      border-color: var(--gold) !important;
-      transform: scale(1.08);
-    }
+    .strip-cell.clickable-swap:hover { background: rgba(56, 189, 248, 0.22); transform: translateY(-2px); }
+    .strip-cell.flash-hit { background: rgba(251, 113, 133, 0.45) !important; border-color: #fff !important; transform: scale(1.06); }
+    .strip-cell.flash-boom { background: rgba(250, 204, 21, 0.48) !important; border-color: var(--gold) !important; transform: scale(1.09); }
 
     .float-popup {
       position: absolute;
       left: 50%;
-      top: 18px;
-      z-index: 25;
+      top: 16px;
+      z-index: 26;
       pointer-events: none;
       font-size: 0.78rem;
       font-weight: 900;
       padding: 2px 7px;
       border-radius: 7px;
-      background: rgba(6, 11, 9, 0.94);
+      background: rgba(6, 11, 9, 0.95);
       border: 1.5px solid var(--gold);
       color: #fef08a;
       white-space: nowrap;
       animation: floatUp 0.95s ease-out forwards;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
     }
     .float-popup.dmg { border-color: var(--danger); color: #fecdd3; }
     .float-popup.good { border-color: var(--accent); color: #d9f99d; }
@@ -308,64 +317,24 @@
       font-weight: 900;
       animation: pulseWarn 1.2s infinite;
     }
-    .actor-sprite {
-      font-size: 1.7rem;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
+    .actor-sprite { font-size: 1.72rem; line-height: 1; display: inline-flex; align-items: center; gap: 2px; }
     .facing-arrow { font-size: 0.74rem; font-weight: 900; color: var(--gold); }
     .actor-name {
-      font-size: 0.61rem;
-      font-weight: 800;
-      color: var(--text);
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: 0.61rem; font-weight: 800; color: var(--text);
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .trait-chip {
-      font-size: 0.56rem;
-      font-weight: 900;
-      padding: 1px 4px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: 0.56rem; font-weight: 900; padding: 1px 4px; border-radius: 5px;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .trait-chip.boom { background: rgba(251, 146, 60, 0.18); border-color: rgba(251, 146, 60, 0.45); color: #fed7aa; }
     .trait-chip.shield { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.45); color: #fef08a; }
-    .hp-badge {
-      font-size: 0.65rem;
-      font-weight: 900;
-      background: rgba(0, 0, 0, 0.58);
-      border-radius: 5px;
-      padding: 1px 5px;
-      white-space: nowrap;
-    }
-    .swap-hint {
-      font-size: 0.58rem;
-      font-weight: 900;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.16);
-      border-radius: 4px;
-      padding: 0 4px;
-    }
+    .hp-badge { font-size: 0.65rem; font-weight: 900; background: rgba(0, 0, 0, 0.58); border-radius: 5px; padding: 1px 5px; white-space: nowrap; }
+    .swap-hint { font-size: 0.58rem; font-weight: 900; color: #7dd3fc; background: rgba(56, 189, 248, 0.18); border-radius: 4px; padding: 0 4px; }
     .extract-btn {
-      width: 100%;
-      border: 1px solid var(--gold);
-      background: var(--gold);
-      color: #090e0b;
-      border-radius: 6px;
-      font-size: 0.61rem;
-      font-weight: 900;
-      padding: 3px 2px;
-      cursor: pointer;
+      width: 100%; border: 1px solid var(--gold); background: var(--gold); color: #090e0b;
+      border-radius: 6px; font-size: 0.61rem; font-weight: 900; padding: 3px 2px; cursor: pointer;
     }
 
     @media (max-width: 600px) {
@@ -377,49 +346,12 @@
       .hp-badge { font-size: 0.54rem; padding: 1px 2px; }
     }
 
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .queue-bar {
-      background: #0a130f;
-      border: 1px solid var(--border-hi);
-      border-radius: 10px;
-      padding: 8px 9px;
-      margin-bottom: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .queue-slots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .q-slot {
-      min-width: 82px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1.5px dashed var(--border-hi);
-      background: rgba(255, 255, 255, 0.02);
-      font-size: 0.73rem;
-      font-weight: 800;
-      color: var(--muted);
-      text-align: center;
-    }
-    .q-slot.filled {
-      border-style: solid;
-      border-color: var(--gold);
-      background: rgba(250, 204, 21, 0.16);
-      color: #fef08a;
-      cursor: pointer;
-    }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
 
-    /* GENERATED WEAPON CARDS */
+    /* DIRECT 1-CLICK WEAPON CARDS */
     .weapons-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -436,49 +368,31 @@
       text-align: left;
       color: var(--text);
     }
-    .weapon-card:hover:not(.disabled) { border-color: var(--accent); transform: translateY(-1px); }
-    .weapon-card.mutated {
-      border-color: rgba(250, 204, 21, 0.6);
-      background: linear-gradient(155deg, #172d23 0%, #111f19 100%);
+    .weapon-card:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 14px rgba(163, 230, 53, 0.18); }
+    .weapon-card.mutated { border-color: rgba(250, 204, 21, 0.6); background: linear-gradient(155deg, #172d23 0%, #111f19 100%); }
+    .weapon-card.reaction {
+      border-color: var(--purple);
+      background: linear-gradient(155deg, #251a36 0%, #11221b 100%);
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.22);
     }
-    .weapon-card.queued {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
-    }
-    .weapon-card.disabled { opacity: 0.48; cursor: not-allowed; }
+    .weapon-card:disabled { opacity: 0.45; cursor: not-allowed; }
     .wc-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
     .wc-name { font-size: 0.84rem; font-weight: 900; }
     .wc-lvl {
-      font-size: 0.64rem;
-      font-weight: 900;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(163, 230, 53, 0.16);
-      color: #bef264;
-      border: 1px solid rgba(163, 230, 53, 0.35);
+      font-size: 0.64rem; font-weight: 900; padding: 1px 6px; border-radius: 999px;
+      background: rgba(163, 230, 53, 0.16); color: #bef264; border: 1px solid rgba(163, 230, 53, 0.35);
     }
-    .wc-stats { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.72rem; font-weight: 800; }
+    .wc-stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 800; }
     .wc-dmg { color: var(--orange); }
     .wc-cd { color: var(--cyan); }
     .wc-mini {
-      display: flex;
-      gap: 3px;
-      align-items: center;
-      background: #08100c;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 5px;
+      display: flex; gap: 3px; align-items: center;
+      background: #08100c; border: 1px solid var(--border); border-radius: 6px; padding: 3px 5px;
     }
     .wm-box {
-      width: 20px;
-      height: 18px;
-      border-radius: 4px;
-      font-size: 0.65rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #12211a;
-      border: 1px solid #223b2f;
+      width: 20px; height: 18px; border-radius: 4px; font-size: 0.65rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #12211a; border: 1px solid #223b2f;
     }
     .wm-box.me { border-color: var(--accent); background: #193829; }
     .wm-box.hit { border-color: var(--danger); background: rgba(251, 113, 133, 0.25); }
@@ -486,83 +400,74 @@
     .wm-box.sp { border-color: var(--gold); background: rgba(250, 204, 21, 0.2); }
     .wc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
     .tag-chip {
-      font-size: 0.63rem;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 5px;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      color: #fde047;
+      font-size: 0.62rem; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+      background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.35); color: #fde047;
     }
+    .tag-chip.react { background: rgba(192, 132, 252, 0.22); border-color: var(--purple); color: #f3e8ff; }
 
     .combat-log {
-      background: #080f0c;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 9px;
-      max-height: 88px;
-      overflow-y: auto;
-      font-size: 0.73rem;
-      color: var(--muted);
+      background: #080f0c; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 9px; max-height: 86px; overflow-y: auto; font-size: 0.73rem; color: var(--muted);
     }
     .combat-log div { margin-bottom: 2px; }
     .combat-log div:first-child { color: var(--text); font-weight: 700; }
 
-    /* ==================== RIGHT: SPORE CHIMERA + LOOTBOUND 5×4 ==================== */
+    /* ==================== RIGHT: SPORE CHIMERA + ALCHEMY + DRAG-DROP 5×4 ==================== */
     .chimera-card {
       background: linear-gradient(135deg, #10241c 0%, #09120e 100%);
       border: 1px solid var(--border-hi);
       border-radius: 10px;
       padding: 8px 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       gap: 10px;
     }
     .chimera-svg-wrap {
-      width: 96px;
-      height: 68px;
-      flex-shrink: 0;
+      width: 94px; height: 66px; flex-shrink: 0;
       background: radial-gradient(circle, rgba(163,230,53,0.12) 0%, rgba(7,12,10,0.9) 75%);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      border: 1px solid var(--border); border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
     }
     .chimera-meta { flex: 1; min-width: 0; }
-    .chimera-meta h3 { margin: 0 0 2px; font-size: 0.84rem; font-weight: 900; color: #d9f99d; }
-    .chimera-meta p { margin: 0; font-size: 0.71rem; color: var(--muted); }
+    .chimera-meta h3 { margin: 0 0 2px; font-size: 0.83rem; font-weight: 900; color: #d9f99d; }
+    .chimera-meta p { margin: 0; font-size: 0.7rem; color: var(--muted); }
 
-    .inv-toolbar {
+    /* ACTIVE ALCHEMICAL REACTIONS BANNER */
+    .reactions-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      align-items: center;
-      justify-content: space-between;
       margin-bottom: 8px;
     }
-    .holding-bar {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid var(--cyan);
-      color: #bae6fd;
+    .react-pill {
+      background: linear-gradient(135deg, rgba(192, 132, 252, 0.24), rgba(163, 230, 53, 0.16));
+      border: 1.5px solid var(--purple);
+      color: #f3e8ff;
       border-radius: 9px;
-      padding: 7px 9px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-bottom: 9px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      padding: 5px 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex: 1;
+      min-width: 180px;
+    }
+    .react-pill.preview {
+      border-style: dashed;
+      border-color: var(--gold);
+      color: #fef08a;
     }
 
-    /* 5×4 GRID WITH SVG SYNAPSE OVERLAY & MERGED SHAPES */
-    .grid-stage {
-      position: relative;
-      margin-bottom: 11px;
+    .inv-toolbar {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px;
     }
+    .holding-bar {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid var(--cyan); color: #bae6fd;
+      border-radius: 9px; padding: 6px 9px; font-size: 0.73rem; font-weight: 700;
+      min-height: 58px;
+      margin-bottom: 8px; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .grid-stage { position: relative; margin-bottom: 10px; }
     .grid-5x4 {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -572,171 +477,102 @@
       border-radius: 11px;
       padding: 7px;
       user-select: none;
+      touch-action: none;
     }
     .synapse-svg {
-      position: absolute;
-      inset: 7px;
-      width: calc(100% - 14px);
-      height: calc(100% - 14px);
-      pointer-events: none;
-      z-index: 8;
+      position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px);
+      pointer-events: none; z-index: 8;
     }
-    .synapse-line {
-      stroke-width: 2.5;
-      stroke-dasharray: 6 4;
-      stroke-linecap: round;
-      animation: pulseSynapse 1.3s linear infinite;
-    }
+    .synapse-line { stroke-width: 2.6; stroke-dasharray: 6 4; stroke-linecap: round; animation: pulseSynapse 1.2s linear infinite; }
+    .synapse-line.reaction { stroke-width: 3.6; stroke-dasharray: none; filter: drop-shadow(0 0 5px #c084fc); }
 
     .g-cell {
-      aspect-ratio: 1 / 1;
-      min-height: 54px;
-      background: #0e1915;
-      border: 1.5px solid #1d3228;
-      border-radius: 8px;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.11s ease, border-color 0.11s ease;
-      overflow: hidden;
+      aspect-ratio: 1 / 1; min-height: 54px;
+      background: #0e1915; border: 1.5px solid #1d3228; border-radius: 8px;
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: grab; transition: background 0.1s ease, border-color 0.1s ease; overflow: hidden;
     }
-    .g-cell.organ {
-      background: linear-gradient(145deg, #21362c 0%, #15241e 100%);
-      border-color: var(--orange);
-    }
-    .g-cell.variation {
-      background: linear-gradient(145deg, #252942 0%, #171a2d 100%);
-      border-color: var(--purple);
-    }
-    /* Merged tetromino joints! */
+    .g-cell:active { cursor: grabbing; }
+    .g-cell.organ { background: linear-gradient(145deg, #21362c 0%, #15241e 100%); border-color: var(--orange); }
+    .g-cell.variation { background: linear-gradient(145deg, #252942 0%, #171a2d 100%); border-color: var(--purple); }
     .g-cell.join-r { border-top-right-radius: 2px; border-bottom-right-radius: 2px; border-right-style: dashed; border-right-color: rgba(255,255,255,0.22); }
     .g-cell.join-l { border-top-left-radius: 2px; border-bottom-left-radius: 2px; border-left-style: dashed; border-left-color: rgba(255,255,255,0.22); }
     .g-cell.join-b { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; border-bottom-style: dashed; border-bottom-color: rgba(255,255,255,0.22); }
     .g-cell.join-t { border-top-left-radius: 2px; border-top-right-radius: 2px; border-top-style: dashed; border-top-color: rgba(255,255,255,0.22); }
-
-    .g-cell.selected-piece {
-      outline: 2.5px solid var(--cyan);
-      outline-offset: -2px;
-      filter: brightness(1.2);
-    }
-    .g-cell.ghost-ok {
-      background: rgba(163, 230, 53, 0.28) !important;
-      border-color: var(--accent) !important;
-    }
-    .g-cell.ghost-bad {
-      background: rgba(251, 113, 133, 0.3) !important;
-      border-color: var(--danger) !important;
-    }
-    .g-cell.star-projected {
-      box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.45);
-    }
-    .g-cell.star-linked {
-      box-shadow: inset 0 0 0 2.5px var(--gold), 0 0 12px rgba(250, 204, 21, 0.4);
-    }
-    .g-icon { font-size: 1.32rem; line-height: 1; z-index: 2; }
+    .g-cell.selected-piece { outline: 2.5px solid var(--cyan); outline-offset: -2px; filter: brightness(1.2); }
+    .g-cell.ghost-ok { background: rgba(163, 230, 53, 0.3) !important; border-color: var(--accent) !important; }
+    .g-cell.ghost-bad { background: rgba(251, 113, 133, 0.32) !important; border-color: var(--danger) !important; }
+    .g-cell.star-projected { box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.45); }
+    .g-cell.star-linked { box-shadow: inset 0 0 0 2.5px var(--gold), 0 0 12px rgba(250, 204, 21, 0.42); }
+    .g-icon { font-size: 1.32rem; line-height: 1; z-index: 2; pointer-events: none; }
     .g-lbl {
-      font-size: 0.55rem;
-      font-weight: 800;
-      color: var(--text);
-      margin-top: 2px;
-      max-width: 94%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      z-index: 2;
+      font-size: 0.54rem; font-weight: 800; color: var(--text); margin-top: 2px;
+      max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 2; pointer-events: none;
     }
     .star-badge {
-      position: absolute;
-      top: 2px;
-      right: 3px;
-      font-size: 0.72rem;
-      font-weight: 900;
-      color: var(--gold);
-      text-shadow: 0 0 6px rgba(250, 204, 21, 0.95);
-      pointer-events: none;
-      z-index: 9;
+      position: absolute; top: 2px; right: 3px; font-size: 0.72rem; font-weight: 900;
+      color: var(--gold); text-shadow: 0 0 6px rgba(250, 204, 21, 0.95); pointer-events: none; z-index: 9;
     }
     .star-ghost-badge {
-      position: absolute;
-      bottom: 2px;
-      left: 3px;
-      font-size: 0.7rem;
-      font-weight: 900;
-      color: #fde047;
+      position: absolute; bottom: 2px; left: 3px; font-size: 0.72rem; font-weight: 900;
+      color: #fde047; pointer-events: none; z-index: 9;
+    }
+
+    /* FLOATING DRAG BADGE */
+    .drag-floater {
+      position: fixed;
+      z-index: 999;
       pointer-events: none;
-      z-index: 9;
+      transform: translate(-50%, -50%);
+      background: rgba(13, 23, 19, 0.95);
+      border: 2px solid var(--cyan);
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.75rem;
+      font-weight: 900;
     }
 
     /* BANDEJA DE LOOT */
+    .reserve-dropzone {
+      border: 1.5px dashed transparent;
+      border-radius: 10px;
+      padding: 4px;
+      transition: all 0.14s ease;
+    }
+    .reserve-dropzone.drop-active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
     .reserve-title {
-      font-size: 0.78rem;
-      font-weight: 900;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-size: 0.76rem; font-weight: 900; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.05em; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
     }
-    .reserve-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-      gap: 7px;
-    }
+    .reserve-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 7px; }
     .res-card {
-      background: var(--panel-2);
-      border: 1.5px solid var(--border);
-      border-radius: 9px;
-      padding: 8px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      transition: all 0.12s ease;
-      color: var(--text);
-      text-align: left;
+      background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 8px; cursor: grab; display: flex; flex-direction: column; gap: 5px;
+      transition: all 0.12s ease; color: var(--text); text-align: left; user-select: none; touch-action: none;
     }
     .res-card:hover { border-color: var(--accent); }
-    .res-card.active {
-      border-color: var(--cyan);
-      background: rgba(56, 189, 248, 0.14);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
-    }
+    .res-card.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45); }
     .res-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .res-name { font-size: 0.79rem; font-weight: 900; }
-    .res-kind {
-      font-size: 0.56rem;
-      font-weight: 900;
-      padding: 1px 5px;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
+    .res-name { font-size: 0.78rem; font-weight: 900; }
+    .res-kind { font-size: 0.56rem; font-weight: 900; padding: 1px 5px; border-radius: 999px; text-transform: uppercase; }
     .res-kind.organ { background: rgba(251, 146, 60, 0.18); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.4); }
     .res-kind.variation { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.4); }
-    .res-desc { font-size: 0.67rem; color: var(--muted); }
+    .res-desc { font-size: 0.66rem; color: var(--muted); }
 
     .mini-shape {
-      display: inline-grid;
-      gap: 2px;
-      background: #08100c;
-      padding: 4px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      align-self: flex-start;
+      display: inline-grid; gap: 2px; background: #08100c; padding: 4px;
+      border-radius: 6px; border: 1px solid var(--border); align-self: flex-start;
     }
     .ms-cell {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      background: #101b16;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.6rem;
+      width: 14px; height: 14px; border-radius: 3px; background: #101b16;
+      display: flex; align-items: center; justify-content: center; font-size: 0.6rem;
     }
     .ms-cell.fill-organ { background: var(--orange); }
     .ms-cell.fill-var { background: var(--purple); }
@@ -748,24 +584,23 @@
     <div class="brand">
       <div style="font-size:1.45rem">🧬</div>
       <div>
-        <h1>O Enxerto v7.5 · Quimera Viva (Shogun 1D + Lootbound 5×4 + Spore)</h1>
-        <div class="sub">Recombine peças com ★ durante a luta, use ⚡ Troca Rápida e molde tanto sua Quimera quanto o Chefe Final!</div>
+        <h1>O Enxerto v8.0 · Combate Fluido + Drag-and-Drop 5×4 + Reações Alquímicas</h1>
+        <div class="sub">1 Passo Grátis + 1 Golpe Direto em 1 clique + Arraste peças no 5×4 para fundir Super-Reações (Variação ★ Variação)!</div>
       </div>
     </div>
     <div class="hud-pills">
       <span class="pill wave" id="hud-wave">Onda 1/4</span>
       <span class="pill hp" id="hud-hp">❤️ 14/14</span>
       <span class="pill shield" id="hud-shield">🛡️ 0</span>
-      <span class="pill recomb" id="hud-recomb">🧬 Ajustes: 1/1</span>
-      <span class="pill boss" id="hud-boss" title="Genes rejeitados que fortaleceram o Chefe Final">👑 Chefe: 0</span>
+      <span class="pill boss" id="hud-boss">👑 Chefe: Base</span>
       <button class="btn" id="btn-sound">🔊 Som</button>
       <button class="btn" id="btn-restart">🔄 Nova Run</button>
-      <a class="btn gold" href="./shogun.html">🎴 De/Para 42 Armas</a>
+      <a class="btn gold" href="./regras.html">📖 Bíblia &amp; Regras</a>
     </div>
   </header>
 
-  <main class="split-layout" id="main-workspace">
-    <!-- ==================== ESQUERDA: COMBATE 1D CINÉTICO ==================== -->
+  <main class="split-layout">
+    <!-- ==================== ESQUERDA: COMBATE FLUIDO 1D ==================== -->
     <section class="panel" id="combat-panel">
       <div class="panel-header">
         <h2 class="panel-title" id="wave-title">⚔️ Onda 1 · Emboscada Explosiva</h2>
@@ -775,297 +610,242 @@
       <div id="wave-banner-slot"></div>
       <div class="hint-bar" id="wave-hint"></div>
 
-      <!-- FAIXA 1D DE 7 CASAS -->
-      <div class="strip-grid" id="combat-strip"></div>
-
-      <!-- CONTROLES + ASSINATURA TROCA RÁPIDA -->
-      <div class="controls-row">
-        <button class="btn" id="btn-left" title="Atalho: A ou ← (avançar sobre inimigo = ⚡ Troca Rápida!)">⬅ Andar</button>
-        <button class="btn" id="btn-flip" title="Atalho: F">🔄 Virar 180°</button>
-        <button class="btn" id="btn-right" title="Atalho: D ou → (avançar sobre inimigo = ⚡ Troca Rápida!)">Andar ➡</button>
-        <button class="btn" id="btn-wait" title="Atalho: W">🛡️ Esperar (+2 Escudo, -1 CD)</button>
-        <span class="pill shield" id="hud-swap-cd" style="font-size:0.71rem;">⚡ Troca Rápida: PRONTA</span>
+      <!-- INDICADOR DE ECONOMIA DO TURNO (CLARO EM 0.5s!) -->
+      <div class="budget-bar">
+        <span class="budget-chip ready-move" id="bud-move">👣 Passo/Troca Grátis: 1/1</span>
+        <span class="budget-chip ready-atk" id="bud-atk">⚔️ Golpe Direto: 1/1</span>
+        <span class="budget-chip ready-inv" id="bud-inv">🧬 Ajuste 5×4: 1/1</span>
+        <span class="budget-chip" id="hud-swap-cd">⚡ Troca Rápida: PRONTA</span>
       </div>
 
-      <div class="queue-bar">
-        <div class="queue-slots" id="queue-slots"></div>
-        <button class="btn primary" id="btn-fire" title="Atalho: Espaço">⚡ DISPARAR FILA</button>
+      <!-- FAIXA 1D ANIMADA (7 CASAS) -->
+      <div class="strip-stage" id="strip-stage">
+        <div class="strip-grid" id="combat-strip"></div>
+      </div>
+
+      <!-- CONTROLES DE PASSO GRÁTIS + GUARDA -->
+      <div class="controls-row">
+        <button class="btn" id="btn-left" title="Atalho: A ou ←">⬅ Passo</button>
+        <button class="btn" id="btn-flip" title="Atalho: F">🔄 Virar 180°</button>
+        <button class="btn" id="btn-right" title="Atalho: D ou →">Passo ➡</button>
+        <button class="btn" id="btn-wait" title="Atalho: W">🛡️ Guarda (+3 Escudo, -1 CD)</button>
       </div>
 
       <div class="panel-header" style="margin-bottom:6px;">
-        <h3 class="panel-title" style="font-size:0.86rem;">⚔️ Golpes Gerados pelo seu Organismo (clique p/ enfileirar)</h3>
+        <h3 class="panel-title" style="font-size:0.86rem;">⚔️ Golpes Diretos (1 clique = DISPARA NA HORA! Passe o mouse p/ prévia)</h3>
       </div>
       <div class="weapons-grid" id="weapons-grid"></div>
       <div class="combat-log" id="combat-log"></div>
     </section>
 
-    <!-- ==================== DIREITA: QUIMERA SPORE + GRADE 5×4 LOOTBOUND ==================== -->
+    <!-- ==================== DIREITA: QUIMERA + REAÇÕES + DRAG-DROP 5×4 ==================== -->
     <section class="panel">
       <div class="panel-header">
-        <h2 class="panel-title">🧬 Organismo 5×4 (Recombinação ao Vivo)</h2>
-        <span style="font-size:0.73rem; color:var(--accent); font-weight:800;" id="inv-mode-badge">1 ajuste grátis / turno</span>
+        <h2 class="panel-title">🧬 Organismo 5×4 (Arraste &amp; Gire ao Vivo!)</h2>
+        <span style="font-size:0.72rem; color:var(--accent); font-weight:800;" id="inv-mode-badge">1 ajuste grátis / turno</span>
       </div>
 
-      <!-- AVATAR PROCEDURAL DA QUIMERA (SPORE!) -->
       <div class="chimera-card">
         <div class="chimera-svg-wrap" id="chimera-svg-wrap"></div>
         <div class="chimera-meta">
-          <h3 id="chimera-title">Quimera Nível 2 · 3 Órgãos</h3>
-          <p id="chimera-desc">Seu monstro evolui visualmente conforme você conecta Órgãos e Variações na grade 5×4!</p>
+          <h3 id="chimera-title">Quimera Viva</h3>
+          <p id="chimera-desc">Arraste peças no 5×4 para evoluir seus golpes e ativar Super-Reações!</p>
         </div>
       </div>
 
       <div class="inv-toolbar">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn gold" id="btn-rotate" title="Atalho: R ou Botão Direito">↻ Girar 90° (R)</button>
-          <button class="btn" id="btn-to-reserve">📦 Guardar na Bandeja</button>
+          <button class="btn" id="btn-to-reserve">📦 Guardar</button>
           <button class="btn" id="btn-cancel-hold">✕ Soltar</button>
         </div>
-        <span style="font-size:0.71rem; color:var(--muted);">★ dourada no Órgão = Sinapse ativa!</span>
+        <span style="font-size:0.7rem; color:var(--muted);">Arraste (ou clique) · R / Botão Direito gira!</span>
       </div>
 
       <div class="holding-bar" id="holding-bar"></div>
 
-      <!-- GRADE 5×4 COM CONDUÍTES SINÁPTICOS SVG -->
       <div class="grid-stage">
         <div class="grid-5x4" id="organism-grid"></div>
         <svg class="synapse-svg" id="synapse-svg" viewBox="0 0 500 400" preserveAspectRatio="none"></svg>
       </div>
 
-      <div class="reserve-title">
-        <span>🎒 Bandeja de Loot (Órgãos &amp; Variações)</span>
-        <span id="reserve-count">1 peça</span>
+      <!-- SUPER-REAÇÕES ALQUÍMICAS ATIVAS (abaixo da grade p/ nunca deslocar o drag!) -->
+      <div class="reactions-strip" id="reactions-strip"></div>
+
+      <div class="reserve-dropzone" id="reserve-dropzone">
+        <div class="reserve-title">
+          <span>🎒 Bandeja de Loot (Arraste para o 5×4!)</span>
+          <span id="reserve-count">1 peça</span>
+        </div>
+        <div class="reserve-grid" id="reserve-grid"></div>
       </div>
-      <div class="reserve-grid" id="reserve-grid"></div>
     </section>
   </main>
 
+  <div class="drag-floater" id="drag-floater"></div>
+
   <script>
-/* O Enxerto v7.5 · Motor Unificado "Lootbound 5×4 + Spore + Shogun Showdown 1D"
+/* O Enxerto v8.0 · Motor "Síntese A + B" (Combate Fluido 1D + Máquina 5×4 com Reações Alquímicas)
  *
- * Evolução v7.5 (Dinâmica Cinética, Arquétipos, Assinatura, Explosão em Cadeia & Chefe Adaptativo):
- * 1) ORGANISMO 5×4 (Lootbound + Spore):
- *    - Peças assimétricas (1×1, 2×1, L, T, 2×2) com Estrelas Direcionais ★ que giram 90°.
- *    - Recombinação ao vivo (1 ajuste grátis/turno em combate; ilimitado entre ondas).
- *    - Cada ligação ★ transforma os Golpes Shogun e muta visualmente a Quimera do jogador!
- * 2) COMBATE 1D CINÉTICO (Shogun Showdown):
- *    - Faixa de 7 casas + Fila de Combo (3 slots) com registro detalhado de eventos (frames de coreografia!).
- *    - Movimento Assinatura (⚡ Troca Rápida, CD 3): andar para cima de um inimigo adjacente TROCA de lugar com ele!
- *    - Combo Kill (2+ abates no mesmo disparo da Fila): -2 CD em todas as armas + +2 PV!
- * 3) ARQUÉTIPOS TÁTICOS & CHEFE ADAPTATIVO (Lootbound Guardian):
- *    - 🛡️ Escudeiro Frontal (bloqueia -2 pela frente — exige costas, giro 180° ou troca!)
- *    - 🦏 Investida Total (atropela toda a linha à frente — ouro para Fogo Amigo!)
- *    - 💣 Esporo Volátil (explode por 3 de dano nos vizinhos ao morrer!)
- *    - 👑 Quimera Soberana (absorve literalmente os genes que você REJEITOU nos drafts entre ondas!) */
+ * Resolve os 4 gargalos identificados na avaliação crítica:
+ * 1) RITMO FLUIDO (sem burocracia de 2 turnos p/ bater):
+ *    - Todo turno você tem: [1 Passo/Giro/Troca GRÁTIS] + [1 Ataque DIRETO em 1 clique] + [1 Ajuste GRÁTIS no 5×4]!
+ *    - Matar 2+ inimigos no mesmo turno (🔥 COMBO KILL) dá +1 Ação Extra / -2 CD e +2 PV!
+ * 2) REAÇÕES ALQUÍMICAS (Variação ★ Variação no 5×4 — builds explosivas!):
+ *    - Conectar 2 Variações diferentes via ★ gera uma SUPER-REAÇÃO que turbina todos os Órgãos ligados a elas:
+ *      • 🧪 Peçonha ★ ⚡ Nervo     → ☣️ BIO-PLASMA (eletrocuta TODAS as poças ácidas da arena por 3 dano!)
+ *      • 🪨 Osso ★ 🧲 Tendão       → 🌀 SUPLEX QUIMÉRICO (arremessa inimigo por cima de você ou 2 casas +3 colisão!)
+ *      • 🪨 Osso ★ 🧪 Peçonha      → 💣 CARGA CORROSIVA (inimigo empurrado vira bomba ácida de 3 dano!)
+ *      • ⚡ Nervo ★ ⚔️ Repique     → ⚡ SOBRECARGA DUPLA (+2 choque em cadeia e -1 CD na Troca Rápida!)
+ *      • 🧲 Tendão ★ ⏱️ Adrenalina → 💨 REFLEXO SOMBRIO (Trocar/Girar inimigo dá +1 Passo Grátis!)
+ *      • 🧪 Peçonha ★ ⏱️ Adrenalina→ 🦇 SEDE METABÓLICA (golpes venenosos curam +2 PV!)
+ * 3) TIMELINE CINÉTICA PASSO-A-PASSO:
+ *    - Cada ataque e resposta inimiga grava snapshots sequenciais para o front-end reproduzir
+ *      a coreografia real (golpe → empurrão → colisão → explosão → tiro de Fogo Amigo) com ritmo! */
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.EnxertoV7 = api;
+  if (root) root.EnxertoV8 = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, () => {
   'use strict';
 
-  const VERSION = '7.5.0';
+  const VERSION = '8.0.0';
   const GRID_W = 5;
   const GRID_H = 4;
   const STRIP_LEN = 7;
 
-  // ==================== CATÁLOGO DE PEÇAS (ÓRGÃOS + VARIAÇÕES) ====================
+  // ==================== CATÁLOGO DE PEÇAS ====================
   const PIECES = {
     // --- ÓRGÃOS ---
     MANDIBULA: {
-      id: 'MANDIBULA',
-      kind: 'ORGAN',
-      name: 'Mandíbula',
-      icon: '🦷',
-      color: '#fb923c',
-      shapeLabel: '2×1',
-      cells: [[0, 0], [1, 0]],
-      stars: [],
-      pattern: 'MELEE_1',
-      patternViz: ['me', 'hit'],
-      baseDmg: 2,
-      baseCd: 1,
-      desc: 'Acerta 1 casa à frente (rápido).',
+      id: 'MANDIBULA', kind: 'ORGAN', name: 'Mandíbula', icon: '🦷', color: '#fb923c',
+      shapeLabel: '2×1', cells: [[0, 0], [1, 0]], stars: [],
+      pattern: 'MELEE_1', patternViz: ['me', 'hit'], baseDmg: 3, baseCd: 0,
+      desc: 'Mordida imediata 1 casa à frente (CD 0 — sempre pronta!).',
     },
     CAUDA: {
-      id: 'CAUDA',
-      kind: 'ORGAN',
-      name: 'Cauda',
-      icon: '🦂',
-      color: '#f472b6',
-      shapeLabel: '2×1',
-      cells: [[0, 0], [1, 0]],
-      stars: [],
-      pattern: 'SWIRL',
-      patternViz: ['hit', 'me', 'hit'],
-      baseDmg: 2,
-      baseCd: 2,
-      desc: 'Acerta 1 casa à frente E 1 casa atrás ao mesmo tempo.',
+      id: 'CAUDA', kind: 'ORGAN', name: 'Cauda', icon: '🦂', color: '#f472b6',
+      shapeLabel: '2×1', cells: [[0, 0], [1, 0]], stars: [],
+      pattern: 'SWIRL', patternViz: ['hit', 'me', 'hit'], baseDmg: 2, baseCd: 1,
+      desc: 'Varre 1 casa à frente E 1 casa atrás simultaneamente.',
     },
     ESPINHO: {
-      id: 'ESPINHO',
-      kind: 'ORGAN',
-      name: 'Espinho',
-      icon: '🎯',
-      color: '#38bdf8',
-      shapeLabel: '2×1',
-      cells: [[0, 0], [1, 0]],
-      stars: [],
-      pattern: 'ARROW',
-      patternViz: ['me', '·', '·', 'hit'],
-      baseDmg: 2,
-      baseCd: 2,
+      id: 'ESPINHO', kind: 'ORGAN', name: 'Espinho', icon: '🎯', color: '#38bdf8',
+      shapeLabel: '2×1', cells: [[0, 0], [1, 0]], stars: [],
+      pattern: 'ARROW', patternViz: ['me', '·', '·', 'hit'], baseDmg: 2, baseCd: 1,
       desc: 'Disparo reto no 1º inimigo à sua frente.',
     },
     PATAS: {
-      id: 'PATAS',
-      kind: 'ORGAN',
-      name: 'Patas',
-      icon: '🦗',
-      color: '#34d399',
-      shapeLabel: 'L (3)',
-      cells: [[0, 0], [0, 1], [1, 1]],
-      stars: [],
-      pattern: 'SHADOW_DASH',
-      patternViz: ['me', 'hit:⤴', 'mv:🧬'],
-      baseDmg: 2,
-      baseCd: 2,
-      desc: 'Atravessa inimigos à frente causando dano e pousa atrás das costas deles!',
+      id: 'PATAS', kind: 'ORGAN', name: 'Patas', icon: '🦗', color: '#34d399',
+      shapeLabel: 'L (3)', cells: [[0, 0], [0, 1], [1, 1]], stars: [],
+      pattern: 'SHADOW_DASH', patternViz: ['me', 'hit:⤴', 'mv:🧬'], baseDmg: 2, baseCd: 1,
+      desc: 'Atravessa inimigos à frente causando dano e cai atrás das costas deles!',
     },
     LINGUA: {
-      id: 'LINGUA',
-      kind: 'ORGAN',
-      name: 'Língua',
-      icon: '🐸',
-      color: '#e879f9',
-      shapeLabel: '2×1',
-      cells: [[0, 0], [1, 0]],
-      stars: [],
-      pattern: 'GRAPPLE',
-      patternViz: ['me', 'sp:⬅', 'hit'],
-      baseDmg: 2,
-      baseCd: 2,
-      desc: 'Acerta o 1º inimigo à frente e PUXA até encostar em você.',
+      id: 'LINGUA', kind: 'ORGAN', name: 'Língua', icon: '🐸', color: '#e879f9',
+      shapeLabel: '2×1', cells: [[0, 0], [1, 0]], stars: [],
+      pattern: 'GRAPPLE', patternViz: ['me', 'sp:⬅', 'hit'], baseDmg: 2, baseCd: 1,
+      desc: 'Puxa o 1º inimigo à frente até colar em você.',
     },
     FERRAO_CURVO: {
-      id: 'FERRAO_CURVO',
-      kind: 'ORGAN',
-      name: 'Ferrão Curvo',
-      icon: '🗡️',
-      color: '#facc15',
-      shapeLabel: 'L (3)',
-      cells: [[0, 0], [1, 0], [1, 1]],
-      stars: [],
-      pattern: 'SHADOW_KAMA',
-      patternViz: ['me', '·', 'hit'],
-      baseDmg: 3,
-      baseCd: 2,
-      desc: 'Pula a casa adjacente e espeta exatamente a 2ª casa à frente (ignora Escudo Frontal!).',
+      id: 'FERRAO_CURVO', kind: 'ORGAN', name: 'Ferrão Curvo', icon: '🗡️', color: '#facc15',
+      shapeLabel: 'L (3)', cells: [[0, 0], [1, 0], [1, 1]], stars: [],
+      pattern: 'SHADOW_KAMA', patternViz: ['me', '·', 'hit'], baseDmg: 4, baseCd: 2,
+      desc: 'Pula a 1ª casa e espeta a 2ª casa à frente (ignora Escudo Frontal!).',
     },
     PINCA: {
-      id: 'PINCA',
-      kind: 'ORGAN',
-      name: 'Pinça Colossal',
-      icon: '🦀',
-      color: '#f97316',
-      shapeLabel: '2×2',
-      cells: [[0, 0], [1, 0], [0, 1], [1, 1]],
-      stars: [],
-      pattern: 'SPEAR_2',
-      patternViz: ['me', 'hit', 'hit'],
-      baseDmg: 3,
-      baseCd: 3,
-      desc: 'Perfura 2 casas seguidas à frente com força brutal!',
+      id: 'PINCA', kind: 'ORGAN', name: 'Pinça Colossal', icon: '🦀', color: '#f97316',
+      shapeLabel: '2×2', cells: [[0, 0], [1, 0], [0, 1], [1, 1]], stars: [],
+      pattern: 'SPEAR_2', patternViz: ['me', 'hit', 'hit'], baseDmg: 4, baseCd: 2,
+      desc: 'Perfura 2 casas seguidas à frente com impacto massivo!',
     },
 
-    // --- VARIAÇÕES / MUTAÇÕES (com Estrelas Direcionais ★) ---
+    // --- VARIAÇÕES (com Estrelas Direcionais ★) ---
     OSSO: {
-      id: 'OSSO',
-      kind: 'VARIATION',
-      name: 'Osso',
-      icon: '🪨',
-      color: '#d6d3d1',
-      shapeLabel: 'L (3) · ★ quina',
-      cells: [[0, 0], [0, 1], [1, 1]],
-      stars: [[1, 0], [0, -1], [2, 1]],
-      modId: 'OSSO',
+      id: 'OSSO', kind: 'VARIATION', name: 'Osso', icon: '🪨', color: '#d6d3d1',
+      shapeLabel: 'L (3) · ★ quina', cells: [[0, 0], [0, 1], [1, 1]],
+      stars: [[1, 0], [0, -1], [2, 1]], modId: 'OSSO',
       shortEffect: '+1 Dano + Empurra (Colisão +2!)',
-      bossEffect: '+3 PV Máx & Empurra você ao atacar',
-      desc: '★ na quina interna e pontas: +1 Dano e EMPURRA o alvo (colisão causa +2 dano e expõe gene).',
+      desc: '★ na quina e pontas: +1 Dano e EMPURRA 1 casa (colisão dá +2 dano & expõe gene).',
     },
     TENDAO: {
-      id: 'TENDAO',
-      kind: 'VARIATION',
-      name: 'Tendão',
-      icon: '🧲',
-      color: '#f43f5e',
-      shapeLabel: '1×1 · ★ ◀ ▶',
-      cells: [[0, 0]],
-      stars: [[-1, 0], [1, 0]],
-      modId: 'TENDAO',
+      id: 'TENDAO', kind: 'VARIATION', name: 'Tendão', icon: '🧲', color: '#f43f5e',
+      shapeLabel: '1×1 · ★ ◀ ▶', cells: [[0, 0]],
+      stars: [[-1, 0], [1, 0]], modId: 'TENDAO',
       shortEffect: 'Gira 180° (melee) / Troca Lugar (alcance)',
-      bossEffect: 'Chefe ganha contra-giro (difícil de flanquear)',
-      desc: '★ em lados opostos: ataques melee GIRAM o inimigo 180°; ataques à distância TROCAM DE LUGAR!',
+      desc: '★ em lados opostos: GIRA 180° em melee (Fogo Amigo!) ou TROCA DE LUGAR à distância!',
     },
     PECONHA: {
-      id: 'PECONHA',
-      kind: 'VARIATION',
-      name: 'Peçonha',
-      icon: '🧪',
-      color: '#a3e635',
-      shapeLabel: '2×1 · ★ ▲ ▲',
-      cells: [[0, 0], [1, 0]],
-      stars: [[0, -1], [1, -1]],
-      modId: 'PECONHA',
+      id: 'PECONHA', kind: 'VARIATION', name: 'Peçonha', icon: '🧪', color: '#a3e635',
+      shapeLabel: '2×1 · ★ ▲ ▲', cells: [[0, 0], [1, 0]],
+      stars: [[0, -1], [1, -1]], modId: 'PECONHA',
       shortEffect: '+2 Veneno + Poça Ácida (ignora escudo)',
-      bossEffect: 'Chefe deixa Poças Ácidas quando ataca',
-      desc: '★ na face superior: aplica +2 Veneno (ignora Escudo Frontal!) e cria 🧪 Poça Ácida no piso.',
+      desc: '★ na borda superior: +2 Veneno (ignora Escudo Frontal) e derrete o chão em 🧪 Ácido.',
     },
     NERVO: {
-      id: 'NERVO',
-      kind: 'VARIATION',
-      name: 'Nervo',
-      icon: '⚡',
-      color: '#facc15',
-      shapeLabel: '1×1 · ★ ▲ ▶',
-      cells: [[0, 0]],
-      stars: [[0, -1], [1, 0]],
-      modId: 'NERVO',
-      shortEffect: 'Choque vizinhos + Cancela Mira',
-      bossEffect: 'Chefe ganha +1 Dano Elétrico em seus golpes',
-      desc: '★ em quina (▲ ▶): dispara +1 dano elétrico nos vizinhos e CANCELA a ⚠️ Mira preparada do alvo!',
+      id: 'NERVO', kind: 'VARIATION', name: 'Nervo', icon: '⚡', color: '#facc15',
+      shapeLabel: '1×1 · ★ ▲ ▶', cells: [[0, 0]],
+      stars: [[0, -1], [1, 0]], modId: 'NERVO',
+      shortEffect: 'Choque vizinhos (+1) + Cancela Mira',
+      desc: '★ em quina (▲ ▶): CANCELA ⚠️ Mira inimiga e dá +1 dano elétrico nos vizinhos!',
     },
     REPIQUE: {
-      id: 'REPIQUE',
-      kind: 'VARIATION',
-      name: 'Repique',
-      icon: '⚔️',
-      color: '#c084fc',
-      shapeLabel: '1×1 · ★ ▶',
-      cells: [[0, 0]],
-      stars: [[1, 0]],
-      modId: 'REPIQUE',
+      id: 'REPIQUE', kind: 'VARIATION', name: 'Repique', icon: '⚔️', color: '#c084fc',
+      shapeLabel: '1×1 · ★ ▶', cells: [[0, 0]],
+      stars: [[1, 0]], modId: 'REPIQUE',
       shortEffect: 'Golpe Duplo 2× (+1 CD)',
-      bossEffect: 'Chefe ganha Escudo Frontal (bloqueia -2 pela frente)',
-      desc: '★ em 1 única direção: o Órgão apontado executa o golpe 2 VEZES seguidas (+1 CD)!',
+      desc: '★ em 1 direção: o Órgão apontado golpeia 2 VEZES seguidas (+1 CD)!',
     },
     ADRENALINA: {
-      id: 'ADRENALINA',
-      kind: 'VARIATION',
-      name: 'Adrenalina',
-      icon: '⏱️',
-      color: '#2dd4bf',
-      shapeLabel: 'T (4) · ★ 3 lados',
-      cells: [[0, 0], [1, 0], [2, 0], [1, 1]],
-      stars: [[0, 1], [2, 1], [1, -1]],
-      modId: 'ADRENALINA',
-      shortEffect: '-1 Recarga (CD) + +1 Dano em Combo',
-      bossEffect: 'Chefe começa a luta já ARMADO (PRIMED)!',
-      desc: '★ nos 2 bolsos e topo: reduz -1 Recarga (mín. 0) e dá +1 Dano no 2º ou 3º slot da Fila!',
+      id: 'ADRENALINA', kind: 'VARIATION', name: 'Adrenalina', icon: '⏱️', color: '#2dd4bf',
+      shapeLabel: 'T (4) · ★ 3 bolsos', cells: [[0, 0], [1, 0], [2, 0], [1, 1]],
+      stars: [[0, 1], [2, 1], [1, -1]], modId: 'ADRENALINA',
+      shortEffect: '-1 Recarga (CD mín. 0) + +1 Escudo ao bater',
+      desc: '★ nos 3 bolsos: reduz -1 CD (pode zerar!) e gera +1 Escudo toda vez que você ataca!',
     },
   };
 
-  // ==================== GEOMETRIA & ROTAÇÃO 90° HORÁRIA ====================
+  // ==================== REAÇÕES ALQUÍMICAS (VARIAÇÃO ★ VARIAÇÃO) ====================
+  const REACTIONS = {
+    'NERVO+PECONHA': {
+      id: 'BIO_PLASMA', icon: '☣️', name: 'BIO-PLASMA',
+      color: '#bef264',
+      desc: 'Qualquer ataque ligado eletrocuta TODAS as 🧪 Poças Ácidas da arena (+3 dano & cancela mira)!',
+    },
+    'OSSO+TENDAO': {
+      id: 'SUPLEX', icon: '🌀', name: 'SUPLEX QUIMÉRICO',
+      color: '#fb7185',
+      desc: 'Arremessa o inimigo POR CIMA DE VOCÊ (para trás!) ou 2 casas longe com +3 de Colisão!',
+    },
+    'OSSO+PECONHA': {
+      id: 'CARGA_CORROSIVA', icon: '💣', name: 'CARGA CORROSIVA',
+      color: '#a3e635',
+      desc: 'Inimigos empurrados viram bombas ácidas: explodem por 3 de dano nos vizinhos se colidirem ou morrerem!',
+    },
+    'NERVO+REPIQUE': {
+      id: 'SOBRECARGA', icon: '⚡', name: 'SOBRECARGA DUPLA',
+      color: '#facc15',
+      desc: 'Choque em cadeia sobe para +2 dano nos vizinhos e reduz -1 CD da ⚡ Troca Rápida!',
+    },
+    'ADRENALINA+TENDAO': {
+      id: 'REFLEXO_SOMBRIO', icon: '💨', name: 'REFLEXO SOMBRIO',
+      color: '#38bdf8',
+      desc: 'Girar 180° ou Trocar de Lugar com inimigo devolve +1 Passo Grátis imediatamente!',
+    },
+    'ADRENALINA+PECONHA': {
+      id: 'SEDE_METABOLICA', icon: '🦇', name: 'SEDE METABÓLICA',
+      color: '#f472b6',
+      desc: 'Cada golpe venenoso drena +2 PV para curar sua Quimera!',
+    },
+  };
+
+  function getReactionKey(modA, modB) {
+    if (!modA || !modB || modA === modB) return null;
+    const key = [modA, modB].sort().join('+');
+    return REACTIONS[key] ? key : null;
+  }
+
+  // ==================== GEOMETRIA & ROTAÇÃO ====================
   function rotatePointCW(x, y, rot) {
     let rx = x, ry = y;
     const steps = ((rot % 4) + 4) % 4;
@@ -1115,20 +895,17 @@
     const occupied = new Set();
     for (const p of gridPieces) {
       if (p.uid === ignoreUid) continue;
-      for (const [ox, oy] of getPlacedCells(p).cells) {
-        occupied.add(`${ox},${oy}`);
-      }
+      for (const [ox, oy] of getPlacedCells(p).cells) occupied.add(`${ox},${oy}`);
     }
     for (const [ax, ay] of absCells) {
-      if (occupied.has(`${ax},${ay}`)) {
-        return { ok: false, reason: 'Sobrepõe outra peça no organismo.' };
-      }
+      if (occupied.has(`${ax},${ay}`)) return { ok: false, reason: 'Sobrepõe outra peça na grade.' };
     }
     return { ok: true, cells: absCells, stars: geo.stars.map(([sx, sy]) => [x + sx, y + sy]) };
   }
 
-  // ==================== SÍNTESE AO VIVO: GRADE 5×4 → ARMAS SHOGUN ====================
-  function buildWeaponName(organDef, modIds) {
+  // ==================== SÍNTESE AO VIVO + REAÇÕES ALQUÍMICAS ====================
+  function buildWeaponName(organDef, modIds, reactionObjs) {
+    if (reactionObjs.length > 0) return `${organDef.name} ${reactionObjs[0].icon} ${reactionObjs[0].name.split(' ')[0]}`;
     if (modIds.length === 0) return organDef.name;
     const isMasc = organDef.id === 'ESPINHO' || organDef.id === 'FERRAO_CURVO';
     const prefixMap = isMasc
@@ -1145,19 +922,31 @@
 
   function computeGeneratedAttacks(state) {
     const cellToOrgan = new Map();
+    const cellToVar = new Map();
     const organs = state.gridPieces.filter(p => PIECES[p.pieceId].kind === 'ORGAN');
     const variations = state.gridPieces.filter(p => PIECES[p.pieceId].kind === 'VARIATION');
 
     for (const org of organs) {
-      for (const [cx, cy] of getPlacedCells(org).cells) {
-        cellToOrgan.set(`${cx},${cy}`, org.uid);
-      }
+      for (const [cx, cy] of getPlacedCells(org).cells) cellToOrgan.set(`${cx},${cy}`, org);
+    }
+    for (const v of variations) {
+      for (const [cx, cy] of getPlacedCells(v).cells) cellToVar.set(`${cx},${cy}`, v);
     }
 
     const organMods = new Map();
+    const organVarUids = new Map();
+    const varReactions = new Map(); // varUid -> Set of reactionKey
     const activeStarLinks = [];
-    for (const org of organs) organMods.set(org.uid, new Set());
+    const activeReactions = [];
+    const seenReactions = new Set();
 
+    for (const org of organs) {
+      organMods.set(org.uid, new Set());
+      organVarUids.set(org.uid, new Set());
+    }
+    for (const v of variations) varReactions.set(v.uid, new Set());
+
+    // 1) Detecta ligações Variação ★ Órgão E Reações Alquímicas Variação ★ Variação!
     for (const v of variations) {
       const def = PIECES[v.pieceId];
       const { cells: vCells, stars } = getPlacedCells(v);
@@ -1167,19 +956,32 @@
       };
       for (const [sx, sy] of stars) {
         if (sx < 0 || sx >= GRID_W || sy < 0 || sy >= GRID_H) continue;
-        const targetUid = cellToOrgan.get(`${sx},${sy}`);
-        if (targetUid) {
-          organMods.get(targetUid).add(def.modId);
+        const targetOrg = cellToOrgan.get(`${sx},${sy}`);
+        if (targetOrg) {
+          organMods.get(targetOrg.uid).add(def.modId);
+          organVarUids.get(targetOrg.uid).add(v.uid);
           activeStarLinks.push({
-            varUid: v.uid,
-            organUid: targetUid,
-            fromX: vCenter.x,
-            fromY: vCenter.y,
-            x: sx,
-            y: sy,
-            modId: def.modId,
-            color: def.color,
+            kind: 'ORGAN_LINK', varUid: v.uid, organUid: targetOrg.uid,
+            fromX: vCenter.x, fromY: vCenter.y, x: sx, y: sy,
+            modId: def.modId, color: def.color,
           });
+        }
+        const targetVar = cellToVar.get(`${sx},${sy}`);
+        if (targetVar && targetVar.uid !== v.uid) {
+          const rKey = getReactionKey(def.modId, PIECES[targetVar.pieceId].modId);
+          if (rKey) {
+            varReactions.get(v.uid).add(rKey);
+            varReactions.get(targetVar.uid).add(rKey);
+            activeStarLinks.push({
+              kind: 'REACTION_LINK', varUid: v.uid, targetVarUid: targetVar.uid,
+              fromX: vCenter.x, fromY: vCenter.y, x: sx, y: sy,
+              reactionKey: rKey, color: REACTIONS[rKey].color,
+            });
+            if (!seenReactions.has(rKey)) {
+              seenReactions.add(rKey);
+              activeReactions.push(REACTIONS[rKey]);
+            }
+          }
         }
       }
     }
@@ -1189,74 +991,76 @@
       const mods = Array.from(organMods.get(org.uid) || []);
       const has = m => mods.includes(m);
 
-      let dmg = def.baseDmg + (has('OSSO') ? 1 : 0);
-      let cdMax = Math.max(0, def.baseCd + (has('REPIQUE') ? 1 : 0) - (has('ADRENALINA') ? 1 : 0));
+      // Coleta Super-Reações das Variações conectadas a este Órgão (ou se este Órgão recebeu ambos os mods!)
+      const rKeys = new Set();
+      for (const vUid of organVarUids.get(org.uid) || []) {
+        for (const rk of varReactions.get(vUid) || []) rKeys.add(rk);
+      }
+      for (let i = 0; i < mods.length; i++) {
+        for (let j = i + 1; j < mods.length; j++) {
+          const rk = getReactionKey(mods[i], mods[j]);
+          if (rk) rKeys.add(rk);
+        }
+      }
+      const reactions = Array.from(rKeys).map(k => REACTIONS[k]);
+      const hasReact = id => reactions.some(r => r.id === id);
+
+      const dmg = def.baseDmg + (has('OSSO') ? 1 : 0);
+      const cdMax = Math.max(0, def.baseCd + (has('REPIQUE') ? 1 : 0) - (has('ADRENALINA') ? 1 : 0));
       const hits = has('REPIQUE') ? 2 : 1;
       const isRangedOrMove = def.pattern === 'ARROW' || def.pattern === 'GRAPPLE' || def.pattern === 'SHADOW_DASH';
-      const push = has('OSSO') ? 1 : 0;
+      const push = hasReact('SUPLEX') ? 2 : (has('OSSO') ? 1 : 0);
+      const suplex = hasReact('SUPLEX');
       const flip180 = has('TENDAO') && !isRangedOrMove;
       const swapTarget = has('TENDAO') && isRangedOrMove;
       const poison = has('PECONHA') ? 2 : 0;
       const acidPool = has('PECONHA');
       const shockChain = has('NERVO');
-      const comboBonus = has('ADRENALINA') ? 1 : 0;
-      const level = 1 + mods.length;
+      const shockDmg = hasReact('SOBRECARGA') ? 2 : 1;
+      const shieldOnHit = has('ADRENALINA') ? 1 : 0;
+      const bioPlasma = hasReact('BIO_PLASMA');
+      const cargaCorrosiva = hasReact('CARGA_CORROSIVA');
+      const reflexoSombrio = hasReact('REFLEXO_SOMBRIO');
+      const sedeMetabolica = hasReact('SEDE_METABOLICA');
+      const level = 1 + mods.length + reactions.length;
 
       const tags = [];
-      if (push) tags.push('💥Empurra');
+      reactions.forEach(r => tags.push(`${r.icon} ${r.name}`));
+      if (suplex) tags.push('🌀Arremesso');
+      else if (push) tags.push('💥Empurra');
       if (flip180) tags.push('🔄Gira 180°');
       if (swapTarget) tags.push('⇄Troca');
       if (poison) tags.push('🧪Ácido');
-      if (shockChain) tags.push('⚡Choque');
+      if (shockChain) tags.push(`⚡Choque+${shockDmg}`);
       if (hits > 1) tags.push('⚔️2×');
-      if (comboBonus) tags.push('⏱️-1CD/+1');
+      if (shieldOnHit) tags.push('🛡️+1Esc');
 
       const curCd = Math.min(cdMax, state.weaponCds[org.uid] || 0);
 
       return {
-        uid: org.uid,
-        pieceId: org.pieceId,
-        icon: def.icon,
-        color: def.color,
-        name: buildWeaponName(def, mods),
-        level,
-        mods,
-        pattern: def.pattern,
-        patternViz: def.patternViz,
-        dmg,
-        hits,
-        cdMax,
-        cd: curCd,
-        push,
-        flip180,
-        swapTarget,
-        poison,
-        acidPool,
-        shockChain,
-        comboBonus,
-        tags,
-        desc: def.desc,
+        uid: org.uid, pieceId: org.pieceId, icon: def.icon, color: def.color,
+        name: buildWeaponName(def, mods, reactions),
+        level, mods, reactions, pattern: def.pattern, patternViz: def.patternViz,
+        dmg, hits, cdMax, cd: curCd, push, suplex, flip180, swapTarget,
+        poison, acidPool, shockChain, shockDmg, shieldOnHit,
+        bioPlasma, cargaCorrosiva, reflexoSombrio, sedeMetabolica,
+        tags, desc: def.desc,
       };
     });
 
-    // Lista de partes ativas para renderização procedural da Quimera (Spore!)
     const activePartIds = Array.from(new Set(state.gridPieces.map(p => p.pieceId)));
-    const activeModIds = Array.from(new Set(activeStarLinks.map(l => l.modId)));
+    const activeModIds = Array.from(new Set(activeStarLinks.filter(l => l.modId).map(l => l.modId)));
 
-    return { weapons, activeStarLinks, activePartIds, activeModIds };
+    return { weapons, activeStarLinks, activeReactions, activePartIds, activeModIds };
   }
 
-  // ==================== ONDAS & ARQUÉTIPOS ÚNICOS ====================
-  // trait: 'FRONT_SHIELD' (bloqueia -2 pela frente) | 'EXPLOSIVE' (explode 3 dano nos vizinhos ao morrer)
-  // attackType: 'MELEE_1' | 'SPEAR_2' | 'ARROW' | 'SWIRL' | 'CHARGE' (avança até bater!)
+  // ==================== ONDAS (CALIBRADAS PARA RITMO FLUIDO!) ====================
   const WAVES = [
     {
       stage: 1,
       name: 'Onda 1 · Emboscada Explosiva',
-      hint: 'Truque: Encaixe 🧲 Tendão no 5×4 OU clique direto no inimigo adjacente para usar ⚡ TROCA RÁPIDA! Estoure o 💣 Esporo perto do Escorpião!',
-      playerPos: 2,
-      playerDir: 1,
-      acidTiles: [],
+      hint: 'Ritmo Fluido: você tem 1 PASSO GRÁTIS + 1 ATAQUE DIRETO por turno! Arraste 🧲 Tendão para tocar 🪨 Osso ou 🦷 Mandíbula e criar 🌀 SUPLEX!',
+      playerPos: 2, playerDir: 1, acidTiles: [],
       enemies: [
         {
           id: 'w1_esporo', name: 'Esporo Volátil', icon: '💣', pos: 4, dir: -1, hp: 4, maxHp: 4,
@@ -1266,18 +1070,16 @@
         {
           id: 'w1_escorp', name: 'Escorpião Atirador', icon: '🦂', pos: 6, dir: -1, hp: 5, maxHp: 5,
           attackType: 'ARROW', dmg: 3, trait: null, traitLabel: '🎯 Tiro Reto',
-          lootPieceId: 'NERVO', state: 'IDLE',
+          lootPieceId: 'NERVO', state: 'PRIMED',
         },
       ],
-      draftOptions: ['PECONHA', 'LINGUA'],
+      draftOptions: ['PECONHA', 'NERVO'],
     },
     {
       stage: 2,
       name: 'Onda 2 · Escudo & Atropelo',
-      hint: '🛡️ Besouro bloqueia -2 pela frente (use ⚡ Troca Rápida ou 🔄 Giro 180°)! 🦏 Javali atropela a fila inteira — faça ele atropelar o aliado!',
-      playerPos: 2,
-      playerDir: 1,
-      acidTiles: [4],
+      hint: 'Dica Alquímica: encoste 🧪 Peçonha + ⚡ Nervo no 5×4 para ativar ☣️ BIO-PLASMA e fritar todas as poças ácidas da arena!',
+      playerPos: 2, playerDir: 1, acidTiles: [4],
       enemies: [
         {
           id: 'w2_escudeiro', name: 'Besouro Escudeiro', icon: '🛡️', pos: 4, dir: -1, hp: 6, maxHp: 6,
@@ -1290,7 +1092,7 @@
           lootPieceId: 'PATAS', state: 'PRIMED',
         },
         {
-          id: 'w2_esporo2', name: 'Esporo Volátil', icon: '💣', pos: 6, dir: -1, hp: 3, maxHp: 3,
+          id: 'w2_esporo2', name: 'Esporo Volátil', icon: '💣', pos: 6, dir: -1, hp: 4, maxHp: 4,
           attackType: 'MELEE_1', dmg: 2, trait: 'EXPLOSIVE', traitLabel: '💥 Explode (3)',
           lootPieceId: 'REPIQUE', state: 'IDLE',
         },
@@ -1300,10 +1102,8 @@
     {
       stage: 3,
       name: 'Onda 3 · Cerco Voltaico',
-      hint: 'Cercado! Combine ⚔️ Repique ou ⚡ Nervo na 🦂 Cauda e use Combo Kill (2 abates juntos = recarrega armas +2 PV)!',
-      playerPos: 3,
-      playerDir: 1,
-      acidTiles: [1, 5],
+      hint: 'Mate 2+ inimigos no mesmo golpe/reação para ativar 🔥 COMBO KILL (+1 Ataque Extra na hora +2 PV)!',
+      playerPos: 3, playerDir: 1, acidTiles: [1, 5],
       enemies: [
         {
           id: 'w3_louva', name: 'Louva-a-Deus', icon: '🦗', pos: 1, dir: 1, hp: 5, maxHp: 5,
@@ -1313,7 +1113,7 @@
         {
           id: 'w3_esporo3', name: 'Esporo Volátil', icon: '💣', pos: 4, dir: -1, hp: 4, maxHp: 4,
           attackType: 'MELEE_1', dmg: 2, trait: 'EXPLOSIVE', traitLabel: '💥 Explode (3)',
-          lootPieceId: 'NERVO', state: 'IDLE',
+          lootPieceId: 'LINGUA', state: 'IDLE',
         },
         {
           id: 'w3_javali2', name: 'Javali Blindado', icon: '🦏', pos: 6, dir: -1, hp: 6, maxHp: 6,
@@ -1326,10 +1126,8 @@
     {
       stage: 4,
       name: 'Onda 4 · CHEFE: Quimera Soberana',
-      hint: 'CHEFE ADAPTATIVO! Ela absorveu os genes que você rejeitou! Empurre o 💣 Esporo contra ela e encadeie combos de 3 golpes!',
-      playerPos: 1,
-      playerDir: 1,
-      acidTiles: [3],
+      hint: 'CHEFE FINAL ADAPTATIVO! Use suas Super-Reações Alquímicas, arremesse o 💣 Esporo nela e finalize com Combo Kill!',
+      playerPos: 1, playerDir: 1, acidTiles: [3],
       enemies: [
         {
           id: 'w4_esporo', name: 'Esporo Guardião', icon: '💣', pos: 3, dir: -1, hp: 4, maxHp: 4,
@@ -1337,7 +1135,7 @@
           lootPieceId: 'TENDAO', state: 'IDLE',
         },
         {
-          id: 'w4_boss', name: 'Quimera Soberana', icon: '👑', pos: 5, dir: -1, hp: 14, maxHp: 14,
+          id: 'w4_boss', name: 'Quimera Soberana', icon: '👑', pos: 5, dir: -1, hp: 16, maxHp: 16,
           attackType: 'SPEAR_2', dmg: 4, trait: null, traitLabel: '👑 Chefe',
           lootPieceId: 'PINCA', state: 'IDLE', isBoss: true,
         },
@@ -1351,14 +1149,30 @@
     },
   ];
 
-  // ==================== CRIAÇÃO DE ESTADO ====================
+  // ==================== SNAPSHOT & TIMELINE ====================
   function makeUid(state, prefix = 'p') {
     state.uidCounter += 1;
     return `${prefix}_${state.uidCounter}`;
   }
 
-  function pushEvent(state, ev) {
-    state.lastEvents.push(ev);
+  function takeStripSnapshot(state) {
+    return {
+      playerPos: state.player.pos,
+      playerDir: state.player.dir,
+      playerHp: state.player.hp,
+      playerShield: state.player.shield,
+      acidTiles: [...state.acidTiles],
+      enemies: state.enemies.map(e => ({
+        id: e.id, name: e.name, icon: e.icon, pos: e.pos, dir: e.dir,
+        hp: e.hp, maxHp: e.maxHp, dmg: e.dmg, state: e.state,
+        trait: e.trait, traitLabel: e.traitLabel, poison: e.poison,
+        exposed: e.exposed, disarmed: e.disarmed, lootPieceId: e.lootPieceId,
+      })),
+    };
+  }
+
+  function recordBeat(state, beat) {
+    state.timeline.push({ ...beat, snapshot: takeStripSnapshot(state) });
   }
 
   function applyBossMutations(boss, bossMutations) {
@@ -1379,27 +1193,24 @@
     state.waveIndex = waveIndex;
     state.waveName = wave.name;
     state.waveHint = wave.hint;
-    state.phase = 'COMBAT'; // 'COMBAT' | 'WAVE_CLEAR' | 'VICTORY' | 'DEFEAT'
+    state.phase = 'COMBAT';
     state.turn = 1;
     state.player.pos = wave.playerPos;
     state.player.dir = wave.playerDir;
     state.player.shield = 0;
     state.player.swapCd = 0;
-    state.queue = [];
+    state.movesLeft = 1; // 1 PASSO/GIRO/TROCA GRÁTIS POR TURNO!
+    state.attacksLeft = 1; // 1 ATAQUE DIRETO POR TURNO (COMBO KILL DÁ +1!)
+    state.recombinesLeft = 1; // 1 AJUSTE GRÁTIS NO 5×4 POR TURNO!
     state.weaponCds = {};
-    state.recombinesLeft = 1;
     state.pendingDraft = null;
     state.acidTiles = [...wave.acidTiles];
     state.enemies = wave.enemies.map(e => ({
-      ...e,
-      poison: 0,
-      exposed: false,
-      disarmed: false,
-      leavesAcid: false,
+      ...e, poison: 0, exposed: false, disarmed: false, leavesAcid: false, corrosiveBomb: false,
     }));
     const boss = state.enemies.find(e => e.isBoss);
     if (boss) applyBossMutations(boss, state.bossMutations);
-    state.lastEvents = [];
+    state.timeline = [];
     state.log.unshift(`⚔️ ${wave.name} começou!`);
   }
 
@@ -1412,25 +1223,18 @@
       waveHint: '',
       phase: 'COMBAT',
       turn: 1,
-      player: {
-        pos: 2,
-        dir: 1,
-        hp: 14,
-        maxHp: 14,
-        shield: 0,
-        swapCd: 0, // Movimento Assinatura: Troca Rápida (CD 3)
-        swapCdMax: 3,
-      },
+      player: { pos: 2, dir: 1, hp: 14, maxHp: 14, shield: 0, swapCd: 0, swapCdMax: 2 },
+      movesLeft: 1,
+      attacksLeft: 1,
+      recombinesLeft: 1,
       gridPieces: [],
       reservePieces: [],
-      bossMutations: [], // Genes rejeitados no draft vão para a Quimera Soberana!
-      pendingDraft: null, // [pieceIdA, pieceIdB] durante WAVE_CLEAR
+      bossMutations: [],
+      pendingDraft: null,
       weaponCds: {},
-      queue: [],
-      recombinesLeft: 1,
       acidTiles: [],
       enemies: [],
-      lastEvents: [],
+      timeline: [],
       log: [],
     };
 
@@ -1452,7 +1256,7 @@
     return JSON.parse(JSON.stringify(state));
   }
 
-  // ==================== GESTÃO DE INVENTÁRIO 5×4 ====================
+  // ==================== GESTÃO 5×4 (DRAG-AND-DROP AO VIVO!) ====================
   function canRecombine(state) {
     if (state.phase === 'WAVE_CLEAR') return true;
     if (state.phase !== 'COMBAT') return false;
@@ -1460,14 +1264,12 @@
   }
 
   function consumeRecombine(state) {
-    if (state.phase === 'COMBAT') {
-      state.recombinesLeft = Math.max(0, state.recombinesLeft - 1);
-    }
+    if (state.phase === 'COMBAT') state.recombinesLeft = Math.max(0, state.recombinesLeft - 1);
   }
 
   function placePieceOnGrid(state, uid, x, y, rot) {
     if (!canRecombine(state)) {
-      return { ok: false, reason: 'Sem ajustes restantes neste turno (renova no próximo turno ou entre ondas).' };
+      return { ok: false, reason: 'Sem ajustes restantes neste turno (renova após atacar/esperar!).' };
     }
     const inGridIdx = state.gridPieces.findIndex(p => p.uid === uid);
     const inResIdx = state.reservePieces.findIndex(p => p.uid === uid);
@@ -1493,8 +1295,12 @@
 
     consumeRecombine(state);
     const def = PIECES[piece.pieceId];
-    state.log.unshift(`🧬 Organismo recombinado: ${def.icon} ${def.name} encaixado em (${x + 1},${y + 1}).`);
-    return { ok: true };
+    const synth = computeGeneratedAttacks(state);
+    const reactMsg = synth.activeReactions.length > 0
+      ? ` · REAÇÃO ATIVA: ${synth.activeReactions.map(r => `${r.icon} ${r.name}`).join(', ')}!`
+      : '';
+    state.log.unshift(`🧬 Encaixou ${def.icon} ${def.name} em (${x + 1},${y + 1})${reactMsg}`);
+    return { ok: true, activeReactions: synth.activeReactions };
   }
 
   function movePieceToReserve(state, uid) {
@@ -1506,34 +1312,26 @@
       const organCount = state.gridPieces.filter(p => PIECES[p.pieceId].kind === 'ORGAN').length;
       if (organCount <= 1) return { ok: false, reason: 'Mantenha pelo menos 1 Órgão ativo no organismo!' };
     }
-
     state.gridPieces.splice(idx, 1);
     state.reservePieces.push({ uid: piece.uid, pieceId: piece.pieceId, rot: piece.rot });
-    state.queue = state.queue.filter(qid => qid !== uid);
     consumeRecombine(state);
-    const def = PIECES[piece.pieceId];
-    state.log.unshift(`📦 ${def.icon} ${def.name} guardado na Bandeja.`);
+    state.log.unshift(`📦 ${PIECES[piece.pieceId].icon} ${PIECES[piece.pieceId].name} guardado na Bandeja.`);
     return { ok: true };
   }
 
   function chooseDraftLoot(state, chosenPieceId) {
-    if (state.phase !== 'WAVE_CLEAR' || !state.pendingDraft) {
-      return { ok: false, reason: 'Nenhum draft pendente.' };
-    }
-    if (!state.pendingDraft.includes(chosenPieceId)) {
-      return { ok: false, reason: 'Escolha inválida.' };
-    }
+    if (state.phase !== 'WAVE_CLEAR' || !state.pendingDraft) return { ok: false, reason: 'Nenhum draft pendente.' };
+    if (!state.pendingDraft.includes(chosenPieceId)) return { ok: false, reason: 'Escolha inválida.' };
     const rejected = state.pendingDraft.filter(id => id !== chosenPieceId);
     const def = PIECES[chosenPieceId];
     const uid = makeUid(state, def.kind === 'ORGAN' ? 'org' : 'var');
     state.reservePieces.push({ uid, pieceId: chosenPieceId, rot: 0 });
     for (const rej of rejected) {
       state.bossMutations.push(rej);
-      const rDef = PIECES[rej];
-      state.log.unshift(`👑 A Quimera Soberana absorveu [${rDef.icon} ${rDef.name}] que você rejeitou!`);
+      state.log.unshift(`👑 A Quimera Soberana absorveu [${PIECES[rej].icon} ${PIECES[rej].name}]!`);
     }
     state.pendingDraft = null;
-    state.log.unshift(`🎁 Você coletou [${def.icon} ${def.name}] na Bandeja! Recombine no 5×4.`);
+    state.log.unshift(`🎁 Coletou [${def.icon} ${def.name}] na Bandeja — arraste para o 5×4!`);
     return { ok: true, uid, pieceId: chosenPieceId };
   }
 
@@ -1586,9 +1384,7 @@
         const end = hit.type === 'PLAYER' ? state.player.pos : hit.ref.pos;
         if (enemy.attackType === 'CHARGE') {
           for (let p = enemy.pos + d; p !== end + d; p += d) tiles.push(p);
-        } else {
-          tiles.push(end);
-        }
+        } else tiles.push(end);
       } else {
         for (let p = enemy.pos + d; p >= 0 && p < STRIP_LEN; p += d) tiles.push(p);
       }
@@ -1605,16 +1401,30 @@
       rem -= abs;
     }
     if (rem > 0) state.player.hp = Math.max(0, state.player.hp - rem);
-    pushEvent(state, {
-      type: 'HIT_PLAYER',
-      pos: state.player.pos,
-      dmg: rem,
-      blocked: amount - rem,
-      text: label || (rem > 0 ? `-${rem} ❤️` : `🛡️ BLOQ!`),
-      shake: rem >= 2,
+    recordBeat(state, {
+      type: 'HIT_PLAYER', pos: state.player.pos, dmg: rem,
+      text: label || (rem > 0 ? `-${rem} ❤️` : '🛡️ BLOQ!'), shake: rem >= 2,
     });
     state.log.unshift(`💢 ${sourceText} causou ${rem} de dano${amount - rem > 0 ? ` (${amount - rem} bloqueado)` : ''}!`);
     return rem;
+  }
+
+  function detonateAt(state, boomPos, sourceName, excludeId) {
+    recordBeat(state, { type: 'EXPLODE', pos: boomPos, text: '💥 BOOM 3!', shake: true });
+    state.log.unshift(`💣 EXPLOSÃO! ${sourceName} detonou causando 3 de dano nos vizinhos!`);
+    for (const adj of [boomPos - 1, boomPos + 1]) {
+      if (adj < 0 || adj >= STRIP_LEN) continue;
+      if (state.player.pos === adj) {
+        damagePlayer(state, 3, `Explosão de ${sourceName}`, '💥 -3');
+      } else {
+        const other = enemyAt(state, adj);
+        if (other && other.id !== excludeId) {
+          damageEnemy(state, other, 3, `💥 Explosão atingiu ${other.icon} ${other.name} por 3 (EXPÕE)!`, {
+            expose: true, ignoreFrontShield: true, popupText: '💥 -3!', shake: true,
+          });
+        }
+      }
+    }
   }
 
   function damageEnemy(state, enemy, amount, reason = '', opts = {}) {
@@ -1623,257 +1433,362 @@
 
     let finalDmg = amount;
     let shieldBlocked = false;
-    // Escudo Frontal: se golpe veio de frente (direção oposta ao facing do inimigo), bloqueia -2!
     if (enemy.trait === 'FRONT_SHIELD' && !ignoreFrontShield && fromDir !== null && fromDir === -enemy.dir) {
       finalDmg = Math.max(0, finalDmg - 2);
       shieldBlocked = true;
     }
 
     enemy.hp = Math.max(0, enemy.hp - finalDmg);
-    pushEvent(state, {
+    if (expose && enemy.hp > 0 && !enemy.disarmed && enemy.lootPieceId) enemy.exposed = true;
+    recordBeat(state, {
       type: shieldBlocked && finalDmg === 0 ? 'BLOCKED' : 'HIT_ENEMY',
-      pos: enemy.pos,
-      dmg: finalDmg,
-      id: enemy.id,
+      pos: enemy.pos, dmg: finalDmg, id: enemy.id,
       text: popupText || (shieldBlocked ? (finalDmg === 0 ? '🛡️ BLOQ!' : `-${finalDmg} 🛡️`) : `-${finalDmg}`),
       shake: shake || finalDmg >= 3,
     });
-
-    if (expose && enemy.hp > 0 && !enemy.disarmed && enemy.lootPieceId) {
-      enemy.exposed = true;
-    }
-    if (reason) {
-      state.log.unshift(shieldBlocked ? `${reason} (🛡️ Escudo Frontal reduziu -2!)` : reason);
-    }
+    if (reason) state.log.unshift(shieldBlocked ? `${reason} (🛡️ Escudo Frontal -2!)` : reason);
 
     let killed = false;
     if (enemy.hp <= 0) {
       killed = true;
-      pushEvent(state, { type: 'KILL', pos: enemy.pos, text: '☠️ ABATE!', shake: true });
+      recordBeat(state, { type: 'KILL', pos: enemy.pos, text: '☠️ ABATE!', shake: true });
       state.log.unshift(`💀 ${enemy.icon} ${enemy.name} foi abatido!`);
-
-      // Arquétipo 💣 Esporo Volátil: explode nos dois vizinhos!
-      if (enemy.trait === 'EXPLOSIVE') {
-        const boomPos = enemy.pos;
-        pushEvent(state, { type: 'EXPLODE', pos: boomPos, text: '💥 BOOM 3!', shake: true });
-        state.log.unshift(`💣 EXPLOSÃO VOLÁTIL! ${enemy.name} detonou causando 3 de dano nos vizinhos!`);
-        for (const adj of [boomPos - 1, boomPos + 1]) {
-          if (adj < 0 || adj >= STRIP_LEN) continue;
-          if (state.player.pos === adj) {
-            damagePlayer(state, 3, 'Explosão do Esporo Volátil', '💥 -3');
-          } else {
-            const other = enemyAt(state, adj);
-            if (other && other.id !== enemy.id) {
-              damageEnemy(state, other, 3, `💥 Explosão atingiu ${other.icon} ${other.name} por 3 de dano (EXPÕE gene)!`, {
-                expose: true, ignoreFrontShield: true, popupText: '💥 -3!', shake: true,
-              });
-            }
-          }
-        }
+      if (enemy.trait === 'EXPLOSIVE' || enemy.corrosiveBomb) {
+        detonateAt(state, enemy.pos, enemy.name, enemy.id);
       }
     }
     return { dealt: finalDmg, killed };
   }
 
-  function pushEnemy(state, enemy, dir, dist = 1) {
+  function pushEnemy(state, enemy, dir, dist = 1, colDmg = 2, corrosiveBomb = false) {
     if (!enemy || enemy.hp <= 0) return;
+    if (corrosiveBomb) enemy.corrosiveBomb = true;
     for (let step = 0; step < dist; step++) {
       const next = enemy.pos + dir;
       if (next < 0 || next >= STRIP_LEN) {
-        damageEnemy(state, enemy, 2, `💥 COLISÃO NA PAREDE! ${enemy.icon} ${enemy.name} sofre +2 dano e EXPÕE gene!`, {
-          expose: true, ignoreFrontShield: true, popupText: '💥 PAREDE -2!', shake: true,
+        damageEnemy(state, enemy, colDmg, `💥 COLISÃO NA PAREDE! ${enemy.name} sofre +${colDmg} & EXPÕE!`, {
+          expose: true, ignoreFrontShield: true, popupText: `💥 PAREDE -${colDmg}!`, shake: true,
         });
+        if (corrosiveBomb && enemy.hp > 0) detonateAt(state, enemy.pos, 'Carga Corrosiva', enemy.id);
         break;
       }
       const blocker = actorAt(state, next);
       if (blocker) {
-        damageEnemy(state, enemy, 2, `💥 COLISÃO! ${enemy.icon} ${enemy.name} bateu (+2 dano & EXPÕE)!`, {
-          expose: true, ignoreFrontShield: true, popupText: '💥 COLISÃO -2!', shake: true,
+        damageEnemy(state, enemy, colDmg, `💥 COLISÃO! ${enemy.name} bateu (+${colDmg} & EXPÕE)!`, {
+          expose: true, ignoreFrontShield: true, popupText: `💥 COLISÃO -${colDmg}!`, shake: true,
         });
         if (blocker.type === 'ENEMY') {
-          damageEnemy(state, blocker.ref, 2, `💥 ${blocker.ref.icon} ${blocker.ref.name} levou +2 da colisão!`, {
-            expose: true, ignoreFrontShield: true, popupText: '💥 -2!', shake: true,
+          damageEnemy(state, blocker.ref, colDmg, `💥 ${blocker.ref.name} levou +${colDmg} da colisão!`, {
+            expose: true, ignoreFrontShield: true, popupText: `💥 -${colDmg}!`, shake: true,
           });
         } else {
           damagePlayer(state, 1, `Colisão com ${enemy.name}`, '💥 -1');
         }
+        if (corrosiveBomb) detonateAt(state, enemy.pos, 'Carga Corrosiva', enemy.id);
         break;
       }
       const from = enemy.pos;
       enemy.pos = next;
-      pushEvent(state, { type: 'PUSH', from, to: next, pos: next, text: dir > 0 ? '➔ EMPURROU!' : '⬅ EMPURROU!' });
+      recordBeat(state, { type: 'PUSH', from, to: next, pos: next, text: dir > 0 ? '➔ EMPURROU!' : '⬅ EMPURROU!' });
       if (state.acidTiles.includes(next)) {
-        damageEnemy(state, enemy, 1, `🧪 ${enemy.icon} ${enemy.name} caiu no Ácido (+1 & EXPÕE)!`, {
+        damageEnemy(state, enemy, 1, `🧪 ${enemy.name} caiu no Ácido (+1 & EXPÕE)!`, {
           expose: true, ignoreFrontShield: true, popupText: '🧪 -1!',
         });
       }
     }
   }
 
-  // ==================== CIRURGIA EM VIDA ====================
+  // ==================== CIRURGIA EM VIDA (GRÁTIS!) ====================
   function extractExposedGene(state, enemyId) {
     if (state.phase !== 'COMBAT') return { ok: false, reason: 'Só durante o combate.' };
     const enemy = state.enemies.find(e => e.id === enemyId && e.hp > 0);
     if (!enemy || !enemy.exposed || enemy.disarmed || !enemy.lootPieceId) {
       return { ok: false, reason: 'Inimigo não tem gene exposto.' };
     }
+    state.timeline = [];
     const pieceDef = PIECES[enemy.lootPieceId];
     const newUid = makeUid(state, pieceDef.kind === 'ORGAN' ? 'org' : 'var');
     state.reservePieces.push({ uid: newUid, pieceId: enemy.lootPieceId, rot: 0 });
     enemy.exposed = false;
     enemy.disarmed = true;
     enemy.state = 'IDLE';
-    enemy.trait = null; // Arrancar o gene remove também o Escudo Frontal ou Explosivo!
+    enemy.trait = null;
     enemy.dmg = Math.max(1, enemy.dmg - 1);
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
     state.recombinesLeft = Math.max(1, state.recombinesLeft);
-    pushEvent(state, { type: 'EXTRACT', pos: enemy.pos, text: `✂️ ROUBOU ${pieceDef.icon}!`, shake: true });
-    state.log.unshift(`✂️ CIRURGIA EM VIDA! Arrancou [${pieceDef.icon} ${pieceDef.name}] de ${enemy.name} (desarmado +2 PV! Encaixe já no 5×4!)`);
+    recordBeat(state, { type: 'EXTRACT', pos: enemy.pos, text: `✂️ ROUBOU ${pieceDef.icon}!`, shake: true });
+    state.log.unshift(`✂️ CIRURGIA EM VIDA! Arrancou [${pieceDef.icon} ${pieceDef.name}] de ${enemy.name} (desarmado +2 PV! Já pode arrastar p/ o 5×4!)`);
     return { ok: true, uid: newUid, pieceId: enemy.lootPieceId };
   }
 
-  // ==================== EXECUÇÃO DE 1 ARMA GERADA ====================
-  function executeSingleWeapon(state, weapon, comboIndex) {
-    const p = state.player;
-    const totalDmg = weapon.dmg + (comboIndex > 0 ? weapon.comboBonus : 0);
+  // ==================== MOVIMENTO GRÁTIS (1 PASSO/GIRO/TROCA POR TURNO!) ====================
+  function movePlayerFree(state, delta) {
+    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
+    if (state.movesLeft <= 0) return { ok: false, reason: 'Passo grátis já usado neste turno — agora clique numa Arma para atacar (ou Esperar)!' };
+    const target = state.player.pos + delta;
+    if (target < 0 || target >= STRIP_LEN) return { ok: false, reason: 'Limite da arena.' };
 
-    const applyHitEffects = (target, strikeDir, bypassShield = false) => {
-      if (!target || target.hp <= 0) return;
-      const isBackstab = target.dir === strikeDir;
-      const dealt = totalDmg + (isBackstab ? 1 : 0);
-      damageEnemy(
-        state,
-        target,
-        dealt,
-        `${weapon.icon} ${weapon.name} acerta ${target.icon} ${target.name}${isBackstab ? ' pelas COSTAS (+1 & EXPÕE!)' : ''}!`,
-        {
-          expose: isBackstab,
-          fromDir: strikeDir,
-          ignoreFrontShield: bypassShield || isBackstab || weapon.poison > 0,
-          popupText: isBackstab ? `🗡️ -${dealt}!` : `-${dealt}`,
-          shake: isBackstab || dealt >= 3,
-        }
-      );
+    state.timeline = [];
+    const adjEnemy = enemyAt(state, target);
+    if (adjEnemy) {
+      if (state.player.swapCd > 0) return { ok: false, reason: `⚡ Troca Rápida em recarga (${state.player.swapCd}t).` };
+      const oldP = state.player.pos;
+      state.player.pos = adjEnemy.pos;
+      adjEnemy.pos = oldP;
+      state.player.swapCd = state.player.swapCdMax;
+      state.movesLeft -= 1;
+      recordBeat(state, { type: 'SWAP', from: oldP, to: state.player.pos, pos: adjEnemy.pos, text: '⚡ TROCA RÁPIDA!' });
+      state.log.unshift(`⚡ TROCA RÁPIDA (Grátis)! Trocou de lugar com ${adjEnemy.icon} ${adjEnemy.name} — ainda pode atacar!`);
+      if (state.acidTiles.includes(adjEnemy.pos)) {
+        damageEnemy(state, adjEnemy, 1, `🧪 ${adjEnemy.name} caiu no Ácido (+1 & EXPÕE)!`, { expose: true, ignoreFrontShield: true });
+      }
+      return { ok: true, swapped: true };
+    }
 
-      if (target.hp > 0 && weapon.poison > 0) {
-        target.poison += weapon.poison;
-        pushEvent(state, { type: 'ACID', pos: target.pos, text: `🧪 +${weapon.poison}` });
-        state.log.unshift(`🧪 ${target.name} recebeu +${weapon.poison} Veneno!`);
+    const oldP = state.player.pos;
+    state.player.pos = target;
+    state.player.dir = delta > 0 ? 1 : -1;
+    state.movesLeft -= 1;
+    recordBeat(state, { type: 'STEP', from: oldP, to: target, pos: target, text: delta > 0 ? '👣 ➔' : '⬅ 👣' });
+    state.log.unshift(`👣 Passo grátis para a casa ${target + 1} (agora ataque!).`);
+    return { ok: true };
+  }
+
+  function flipPlayerFree(state) {
+    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
+    if (state.movesLeft <= 0) return { ok: false, reason: 'Passo/Giro grátis já usado neste turno.' };
+    state.timeline = [];
+    state.player.dir *= -1;
+    state.movesLeft -= 1;
+    recordBeat(state, { type: 'TURN', pos: state.player.pos, text: state.player.dir > 0 ? '🔄 ▶' : '◀ 🔄' });
+    state.log.unshift(`🔄 Virou grátis para a ${state.player.dir > 0 ? 'DIREITA ▶' : 'ESQUERDA ◀'} (ainda pode atacar!).`);
+    return { ok: true };
+  }
+
+  // ==================== ATAQUE DIRETO EM 1 CLIQUE (+ REAÇÕES ALQUÍMICAS!) ====================
+  function applyWeaponHit(state, weapon, target, strikeDir, bypassShield = false) {
+    if (!target || target.hp <= 0) return;
+    const isBackstab = target.dir === strikeDir;
+    const dealt = weapon.dmg + (isBackstab ? 1 : 0);
+    damageEnemy(
+      state, target, dealt,
+      `${weapon.icon} ${weapon.name} acerta ${target.icon} ${target.name}${isBackstab ? ' pelas COSTAS (+1 & EXPÕE!)' : ''}!`,
+      {
+        expose: isBackstab,
+        fromDir: strikeDir,
+        ignoreFrontShield: bypassShield || isBackstab || weapon.poison > 0,
+        popupText: isBackstab ? `🗡️ -${dealt}!` : `-${dealt}`,
+        shake: isBackstab || dealt >= 3,
       }
-      if (weapon.acidPool && !state.acidTiles.includes(target.pos)) {
-        state.acidTiles.push(target.pos);
+    );
+
+    if (weapon.shieldOnHit > 0) state.player.shield += weapon.shieldOnHit;
+
+    if (target.hp > 0 && weapon.poison > 0) {
+      target.poison += weapon.poison;
+      recordBeat(state, { type: 'ACID', pos: target.pos, text: `🧪 +${weapon.poison}` });
+      if (weapon.sedeMetabolica) {
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+        recordBeat(state, { type: 'HEAL', pos: state.player.pos, text: '🦇 +2 PV!' });
+        state.log.unshift('🦇 SEDE METABÓLICA curou +2 PV!');
       }
-      if (weapon.shockChain) {
-        if (target.hp > 0 && target.state === 'PRIMED') {
-          target.state = 'IDLE';
-          pushEvent(state, { type: 'SHOCK', pos: target.pos, text: '⚡ CANCELOU!' });
-          state.log.unshift(`⚡ ${target.name} levou choque e PERDEU a mira!`);
+    }
+    if (weapon.acidPool && !state.acidTiles.includes(target.pos)) state.acidTiles.push(target.pos);
+
+    if (weapon.shockChain) {
+      if (target.hp > 0 && target.state === 'PRIMED') {
+        target.state = 'IDLE';
+        recordBeat(state, { type: 'SHOCK', pos: target.pos, text: '⚡ CANCELOU!' });
+        state.log.unshift(`⚡ ${target.name} perdeu a ⚠️ Mira!`);
+      }
+      if (weapon.shockDmg >= 2 && state.player.swapCd > 0) state.player.swapCd -= 1;
+      for (const adj of [target.pos - 1, target.pos + 1]) {
+        const near = enemyAt(state, adj);
+        if (near && near.id !== target.id) {
+          damageEnemy(state, near, weapon.shockDmg, `⚡ Choque em cadeia em ${near.name} (+${weapon.shockDmg})!`, {
+            ignoreFrontShield: true, popupText: `⚡ -${weapon.shockDmg}`,
+          });
         }
-        for (const adj of [target.pos - 1, target.pos + 1]) {
-          const near = enemyAt(state, adj);
-          if (near && near.id !== target.id) {
-            damageEnemy(state, near, 1, `⚡ Choque em cadeia atingiu ${near.name} (+1)!`, {
-              ignoreFrontShield: true, popupText: '⚡ -1',
-            });
-          }
+      }
+    }
+
+    // SUPER-REAÇÃO ☣️ BIO-PLASMA: eletrocuta TODAS as Poças Ácidas da arena!
+    if (weapon.bioPlasma && state.acidTiles.length > 0) {
+      for (const aPos of state.acidTiles) {
+        const inAcid = enemyAt(state, aPos);
+        if (inAcid) {
+          inAcid.state = 'IDLE';
+          damageEnemy(state, inAcid, 3, `☣️ BIO-PLASMA eletrocutou ${inAcid.name} na Poça Ácida por 3 (EXPÕE)!`, {
+            expose: true, ignoreFrontShield: true, popupText: '☣️ PLASMA -3!', shake: true,
+          });
         }
       }
-      if (target.hp > 0 && weapon.flip180) {
-        target.dir *= -1;
+    }
+
+    if (target.hp > 0 && weapon.flip180) {
+      target.dir *= -1;
+      target.exposed = !target.disarmed && !!target.lootPieceId;
+      recordBeat(state, { type: 'FLIP', pos: target.pos, text: '🔄 180°!' });
+      if (weapon.reflexoSombrio) {
+        state.movesLeft += 1;
+        state.log.unshift('💨 REFLEXO SOMBRIO devolveu +1 Passo Grátis!');
+      }
+    }
+
+    // SUPER-REAÇÃO 🌀 SUPLEX QUIMÉRICO: arremessa por cima do jogador (ou 2 casas com +3 Colisão)!
+    if (target.hp > 0 && weapon.suplex) {
+      const behindPlayer = state.player.pos - strikeDir;
+      if (Math.abs(target.pos - state.player.pos) === 1 && behindPlayer >= 0 && behindPlayer < STRIP_LEN && !actorAt(state, behindPlayer)) {
+        const oldPos = target.pos;
+        target.pos = behindPlayer;
         target.exposed = !target.disarmed && !!target.lootPieceId;
-        pushEvent(state, { type: 'FLIP', pos: target.pos, text: '🔄 VIROU 180°!' });
-        state.log.unshift(`🔄 ${target.icon} ${target.name} foi GIRADO 180°!`);
+        recordBeat(state, { type: 'SWAP', from: oldPos, to: behindPlayer, pos: behindPlayer, text: '🌀 SUPLEX!', shake: true });
+        state.log.unshift(`🌀 SUPLEX QUIMÉRICO arremessou ${target.name} para trás de você (casa ${behindPlayer + 1})!`);
+        pushEnemy(state, target, -strikeDir, 1, 3, weapon.cargaCorrosiva);
+      } else {
+        pushEnemy(state, target, strikeDir, 2, 3, weapon.cargaCorrosiva);
       }
-      if (target.hp > 0 && weapon.push > 0) {
-        pushEnemy(state, target, strikeDir, weapon.push);
-      }
-    };
+    } else if (target.hp > 0 && weapon.push > 0) {
+      pushEnemy(state, target, strikeDir, weapon.push, 2, weapon.cargaCorrosiva);
+    }
+  }
 
-    for (let hitNum = 0; hitNum < weapon.hits; hitNum++) {
-      if (weapon.pattern === 'MELEE_1') {
+  function fireWeaponDirect(state, organUid) {
+    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
+    if (state.attacksLeft <= 0) return { ok: false, reason: 'Sem ataques restantes.' };
+    const { weapons } = computeGeneratedAttacks(state);
+    const w = weapons.find(x => x.uid === organUid);
+    if (!w) return { ok: false, reason: 'Arma não está equipada no 5×4.' };
+    if (w.cd > 0) return { ok: false, reason: `Em recarga (${w.cd}t).` };
+
+    state.timeline = [];
+    const aliveBefore = state.enemies.filter(e => e.hp > 0).length;
+    const p = state.player;
+
+    for (let hitNum = 0; hitNum < w.hits; hitNum++) {
+      if (w.pattern === 'MELEE_1') {
         const t = enemyAt(state, p.pos + p.dir);
-        if (t) applyHitEffects(t, p.dir);
-      } else if (weapon.pattern === 'SPEAR_2') {
+        if (t) applyWeaponHit(state, w, t, p.dir);
+        else recordBeat(state, { type: 'MISS', pos: Math.max(0, Math.min(STRIP_LEN - 1, p.pos + p.dir)), text: '💨 Vazio' });
+      } else if (w.pattern === 'SPEAR_2') {
         const t1 = enemyAt(state, p.pos + p.dir);
         const t2 = enemyAt(state, p.pos + p.dir * 2);
-        const list = weapon.push > 0 ? [t2, t1] : [t1, t2];
-        for (const t of list) if (t && t.hp > 0) applyHitEffects(t, p.dir);
-      } else if (weapon.pattern === 'SWIRL') {
+        const list = w.push > 0 ? [t2, t1] : [t1, t2];
+        let any = false;
+        for (const t of list) if (t && t.hp > 0) { applyWeaponHit(state, w, t, p.dir); any = true; }
+        if (!any) recordBeat(state, { type: 'MISS', pos: p.pos, text: '💨 Vazio' });
+      } else if (w.pattern === 'SWIRL') {
         const tf = enemyAt(state, p.pos + p.dir);
         const tb = enemyAt(state, p.pos - p.dir);
-        if (tf) applyHitEffects(tf, p.dir);
-        if (tb) applyHitEffects(tb, -p.dir);
-      } else if (weapon.pattern === 'SHADOW_KAMA') {
+        if (tf) applyWeaponHit(state, w, tf, p.dir);
+        if (tb) applyWeaponHit(state, w, tb, -p.dir);
+        if (!tf && !tb) recordBeat(state, { type: 'MISS', pos: p.pos, text: '💨 Vazio' });
+      } else if (w.pattern === 'SHADOW_KAMA') {
         const t = enemyAt(state, p.pos + p.dir * 2);
-        if (t) applyHitEffects(t, p.dir, true); // Pula a frente -> ignora escudo frontal!
-      } else if (weapon.pattern === 'ARROW') {
+        if (t) applyWeaponHit(state, w, t, p.dir, true);
+        else recordBeat(state, { type: 'MISS', pos: p.pos, text: '💨 Vazio' });
+      } else if (w.pattern === 'ARROW') {
         const t = firstEnemyInDir(state, p.pos, p.dir);
         if (t) {
-          pushEvent(state, { type: 'PROJECTILE', from: p.pos, to: t.pos, pos: t.pos, text: '🎯' });
-          if (weapon.swapTarget) {
+          recordBeat(state, { type: 'PROJECTILE', from: p.pos, to: t.pos, pos: t.pos, text: '🎯' });
+          if (w.swapTarget) {
             const oldP = p.pos;
             p.pos = t.pos;
             t.pos = oldP;
-            pushEvent(state, { type: 'SWAP', from: oldP, to: p.pos, pos: t.pos, text: '⇄ TROCA!' });
-            state.log.unshift(`⇄ TROCA DE LUGAR com ${t.icon} ${t.name}!`);
-            applyHitEffects(t, -p.dir);
-          } else {
-            applyHitEffects(t, p.dir);
-          }
-        }
-      } else if (weapon.pattern === 'GRAPPLE') {
+            recordBeat(state, { type: 'SWAP', from: oldP, to: p.pos, pos: t.pos, text: '⇄ TROCA!' });
+            if (w.reflexoSombrio) state.movesLeft += 1;
+            applyWeaponHit(state, w, t, -p.dir);
+          } else applyWeaponHit(state, w, t, p.dir);
+        } else recordBeat(state, { type: 'MISS', pos: p.pos, text: '💨 Sem alvo' });
+      } else if (w.pattern === 'GRAPPLE') {
         const t = firstEnemyInDir(state, p.pos, p.dir);
         if (t) {
-          if (weapon.swapTarget) {
+          if (w.swapTarget) {
             const oldP = p.pos;
             p.pos = t.pos;
             t.pos = oldP;
-            pushEvent(state, { type: 'SWAP', from: oldP, to: p.pos, pos: t.pos, text: '⇄ TROCA!' });
-            state.log.unshift(`⇄ TROCA QUIMÉRICA com ${t.icon} ${t.name}!`);
-            applyHitEffects(t, -p.dir);
+            recordBeat(state, { type: 'SWAP', from: oldP, to: p.pos, pos: t.pos, text: '⇄ TROCA!' });
+            if (w.reflexoSombrio) state.movesLeft += 1;
+            applyWeaponHit(state, w, t, -p.dir);
           } else {
             const dest = p.pos + p.dir;
             if (dest !== t.pos && !actorAt(state, dest)) {
               const oldPos = t.pos;
               t.pos = dest;
-              pushEvent(state, { type: 'PUSH', from: oldPos, to: dest, pos: dest, text: '🐸 PUXOU!' });
-              state.log.unshift(`🐸 ${t.name} foi PUXADO para a casa ${dest + 1}!`);
+              recordBeat(state, { type: 'PUSH', from: oldPos, to: dest, pos: dest, text: '🐸 PUXOU!' });
               if (state.acidTiles.includes(dest)) {
-                damageEnemy(state, t, 1, `🧪 ${t.name} caiu no Ácido (+1 & EXPÕE)!`, { expose: true, ignoreFrontShield: true });
+                damageEnemy(state, t, 1, `🧪 ${t.name} puxado p/ Ácido (+1 & EXPÕE)!`, { expose: true, ignoreFrontShield: true });
               }
             }
-            applyHitEffects(t, p.dir);
+            applyWeaponHit(state, w, t, p.dir);
           }
-        }
-      } else if (weapon.pattern === 'SHADOW_DASH') {
+        } else recordBeat(state, { type: 'MISS', pos: p.pos, text: '💨 Sem alvo' });
+      } else if (w.pattern === 'SHADOW_DASH') {
         const passed = [];
         let cursor = p.pos + p.dir;
         while (cursor >= 0 && cursor < STRIP_LEN) {
           const e = enemyAt(state, cursor);
           if (e) { passed.push(e); cursor += p.dir; } else break;
         }
-        if (weapon.swapTarget && passed.length > 0) {
+        if (w.swapTarget && passed.length > 0) {
           const target = passed[0];
           const oldP = p.pos;
           p.pos = target.pos;
           target.pos = oldP;
-          pushEvent(state, { type: 'SWAP', from: oldP, to: p.pos, pos: target.pos, text: '⇄ TROCA!' });
-          state.log.unshift(`⇄ Salto com Troca em ${target.name}!`);
-          applyHitEffects(target, -p.dir, true);
+          recordBeat(state, { type: 'SWAP', from: oldP, to: p.pos, pos: target.pos, text: '⇄ TROCA!' });
+          if (w.reflexoSombrio) state.movesLeft += 1;
+          applyWeaponHit(state, w, target, -p.dir, true);
         } else if (cursor >= 0 && cursor < STRIP_LEN && !actorAt(state, cursor)) {
           const oldP = p.pos;
           p.pos = cursor;
-          pushEvent(state, { type: 'DASH', from: oldP, to: cursor, pos: cursor, text: '🦗 ATRAVESSOU!' });
-          state.log.unshift(`🦗 Patas atravessaram para a casa ${cursor + 1}!`);
-          for (const e of passed) applyHitEffects(e, p.dir, true);
+          recordBeat(state, { type: 'DASH', from: oldP, to: cursor, pos: cursor, text: '🦗 ATRAVESSOU!' });
+          for (const e of passed) applyWeaponHit(state, w, e, p.dir, true);
         } else if (passed.length > 0) {
-          applyHitEffects(passed[0], p.dir);
+          applyWeaponHit(state, w, passed[0], p.dir);
         }
       }
     }
+
+    state.weaponCds[organUid] = w.cdMax > 0 ? w.cdMax + 1 : 0;
+
+    // Checa vitória imediata da onda
+    const aliveAfter = state.enemies.filter(e => e.hp > 0).length;
+    const kills = aliveBefore - aliveAfter;
+    if (aliveAfter === 0) {
+      resolveEnemyPhase(state);
+      return { ok: true, kills, comboBonus: kills >= 2 };
+    }
+
+    // 🔥 COMBO KILL (2+ abates no mesmo ataque!): GANHA +1 ATAQUE EXTRA +1 PASSO +2 PV SEM PASSAR TURNO!
+    if (kills >= 2) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+      state.movesLeft = Math.max(1, state.movesLeft + 1);
+      for (const uid of Object.keys(state.weaponCds)) state.weaponCds[uid] = Math.max(0, state.weaponCds[uid] - 2);
+      recordBeat(state, { type: 'COMBO_KILL', pos: state.player.pos, text: `🔥 COMBO ×${kills}! +1 TURNO!`, shake: true });
+      state.log.unshift(`🔥 COMBO KILL ×${kills}! Ganhou +1 Ataque Extra, +1 Passo, -2 CD e +2 PV!`);
+      return { ok: true, kills, extraTurn: true };
+    }
+
+    // Avança para a fase inimiga!
+    resolveEnemyPhase(state);
+    return { ok: true, kills };
   }
 
-  // ==================== FASE DOS INIMIGOS & AVANÇO DE TURNO ====================
+  function waitGuardTurn(state) {
+    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
+    state.timeline = [];
+    state.player.shield += 3;
+    if (state.player.swapCd > 0) state.player.swapCd -= 1;
+    for (const uid of Object.keys(state.weaponCds)) {
+      if (state.weaponCds[uid] > 0) state.weaponCds[uid] -= 1;
+    }
+    recordBeat(state, { type: 'GUARD', pos: state.player.pos, text: '🛡️ +3 ESCUDO' });
+    state.log.unshift('🛡️ Encerrou em Guarda (+3 Escudo e -1 CD extra em todas as armas).');
+    resolveEnemyPhase(state);
+    return { ok: true };
+  }
+
+  // ==================== FASE INIMIGA ====================
   function resolveEnemyPhase(state) {
     for (const e of state.enemies) {
       if (e.hp > 0 && e.poison > 0) {
@@ -1888,33 +1803,31 @@
 
       if (e.state === 'PRIMED') {
         if (e.attackType === 'CHARGE') {
-          // Investida total até bater no 1º ator (ou borda)!
           const hit = firstActorInDir(state, e.pos, e.dir);
           if (hit) {
             const targetPos = hit.type === 'PLAYER' ? state.player.pos : hit.ref.pos;
-            const stopPos = targetPos - e.dir;
-            e.pos = stopPos;
-            pushEvent(state, { type: 'DASH', pos: stopPos, text: '🦏 CARGA!' });
+            const oldPos = e.pos;
+            e.pos = targetPos - e.dir;
+            recordBeat(state, { type: 'DASH', from: oldPos, to: e.pos, pos: e.pos, text: '🦏 CARGA!' });
             if (hit.type === 'PLAYER') {
               damagePlayer(state, e.dmg, `${e.icon} ${e.name} (Investida)`, `🦏 -${e.dmg}!`);
             } else {
-              damageEnemy(
-                state,
-                hit.ref,
-                e.dmg,
-                `💥 FOGO AMIGO! ${e.icon} ${e.name} atropelou ${hit.ref.icon} ${hit.ref.name} por ${e.dmg} (EXPÕE)!`,
-                { expose: true, ignoreFrontShield: true, popupText: `💥 FOGO AMIGO -${e.dmg}!`, shake: true }
-              );
+              damageEnemy(state, hit.ref, e.dmg, `💥 FOGO AMIGO! ${e.name} atropelou ${hit.ref.name} por ${e.dmg}!`, {
+                expose: true, ignoreFrontShield: true, popupText: `💥 FOGO AMIGO -${e.dmg}!`, shake: true,
+              });
             }
           } else {
             e.pos = e.dir > 0 ? STRIP_LEN - 1 : 0;
-            state.log.unshift(`💨 ${e.icon} ${e.name} atravessou no vazio!`);
+            recordBeat(state, { type: 'DASH', pos: e.pos, text: '💨 Passou direto!' });
           }
           e.state = 'IDLE';
         } else {
           const threat = getEnemyThreatTiles(state, e);
           let hitSomething = false;
           for (const tPos of threat) {
+            if (e.attackType === 'ARROW') {
+              recordBeat(state, { type: 'PROJECTILE', from: e.pos, to: tPos, pos: tPos, text: '🏹' });
+            }
             if (e.leavesAcid && !state.acidTiles.includes(tPos)) state.acidTiles.push(tPos);
             if (state.player.pos === tPos) {
               damagePlayer(state, e.dmg, `${e.icon} ${e.name}`);
@@ -1922,18 +1835,14 @@
             } else {
               const ally = enemyAt(state, tPos);
               if (ally && ally.id !== e.id) {
-                damageEnemy(
-                  state,
-                  ally,
-                  e.dmg,
-                  `💥 FOGO AMIGO! ${e.icon} ${e.name} acertou ${ally.icon} ${ally.name} por ${e.dmg} (gene EXPOSTO)!`,
-                  { expose: true, ignoreFrontShield: true, popupText: `💥 FOGO AMIGO -${e.dmg}!`, shake: true }
-                );
+                damageEnemy(state, ally, e.dmg, `💥 FOGO AMIGO! ${e.name} acertou ${ally.name} por ${e.dmg} (EXPÕE)!`, {
+                  expose: true, ignoreFrontShield: true, popupText: `💥 FOGO AMIGO -${e.dmg}!`, shake: true,
+                });
                 hitSomething = true;
               }
             }
           }
-          if (!hitSomething) state.log.unshift(`💨 ${e.icon} ${e.name} atacou o ar!`);
+          if (!hitSomething) state.log.unshift(`💨 ${e.icon} ${e.name} errou!`);
           e.state = 'IDLE';
         }
       } else {
@@ -1948,7 +1857,7 @@
 
         if (inRange) {
           e.state = 'PRIMED';
-          state.log.unshift(`⚠️ ${e.icon} ${e.name} preparou ataque (${e.dmg} dano)!`);
+          recordBeat(state, { type: 'PRIME', pos: e.pos, text: `⚠️ ${e.dmg}⚔` });
         } else if (!facingPlayer && dist !== 0) {
           e.dir = dist > 0 ? 1 : -1;
         } else {
@@ -1973,21 +1882,22 @@
     if (alive.length === 0) {
       if (state.waveIndex + 1 >= WAVES.length) {
         state.phase = 'VICTORY';
-        state.log.unshift('🏆 VITÓRIA SUPREMA! Você dominou a Quimera Soberana!');
+        state.log.unshift('🏆 VITÓRIA SUPREMA! A Quimera Soberana foi derrotada!');
       } else {
         const wave = WAVES[state.waveIndex];
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + 4);
         state.phase = 'WAVE_CLEAR';
         state.pendingDraft = [...wave.draftOptions];
-        state.queue = [];
         state.weaponCds = {};
-        state.log.unshift(`🎉 ${wave.name} vencida! (+4 PV) Escolha 1 Loot — o que rejeitar fortalece o Chefe Final!`);
+        state.log.unshift(`🎉 ${wave.name} vencida (+4 PV)! Escolha 1 Peça — a rejeitada fortalece o Chefe!`);
       }
       return;
     }
 
     state.turn += 1;
     state.player.shield = 0;
+    state.movesLeft = 1;
+    state.attacksLeft = 1;
     state.recombinesLeft = 1;
     if (state.player.swapCd > 0) state.player.swapCd -= 1;
     for (const uid of Object.keys(state.weaponCds)) {
@@ -1995,120 +1905,8 @@
     }
   }
 
-  // ==================== AÇÕES DO JOGADOR ====================
-  function movePlayer(state, delta) {
-    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
-    const target = state.player.pos + delta;
-    if (target < 0 || target >= STRIP_LEN) return { ok: false, reason: 'Limite da arena.' };
-
-    const adjEnemy = enemyAt(state, target);
-    if (adjEnemy) {
-      // MOVIMENTO ASSINATURA (Shogun Wanderer): ⚡ TROCA RÁPIDA ao avançar sobre inimigo adjacente!
-      if (state.player.swapCd > 0) {
-        return { ok: false, reason: `⚡ Troca Rápida em recarga (${state.player.swapCd}t).` };
-      }
-      state.lastEvents = [];
-      const oldP = state.player.pos;
-      state.player.pos = adjEnemy.pos;
-      adjEnemy.pos = oldP;
-      state.player.swapCd = state.player.swapCdMax + 1;
-      pushEvent(state, { type: 'SWAP', from: oldP, to: state.player.pos, pos: adjEnemy.pos, text: '⚡ TROCA RÁPIDA!' });
-      state.log.unshift(`⚡ TROCA RÁPIDA! Você trocou de lugar com ${adjEnemy.icon} ${adjEnemy.name}!`);
-      if (state.acidTiles.includes(adjEnemy.pos)) {
-        damageEnemy(state, adjEnemy, 1, `🧪 ${adjEnemy.name} caiu no Ácido (+1 & EXPÕE)!`, { expose: true, ignoreFrontShield: true });
-      }
-      resolveEnemyPhase(state);
-      return { ok: true, swapped: true };
-    }
-
-    state.lastEvents = [];
-    state.player.pos = target;
-    state.player.dir = delta > 0 ? 1 : -1;
-    state.log.unshift(`👣 Moveu para a casa ${target + 1}.`);
-    resolveEnemyPhase(state);
-    return { ok: true };
-  }
-
-  function turnPlayer(state) {
-    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
-    state.lastEvents = [];
-    state.player.dir *= -1;
-    state.log.unshift(`🔄 Virou para a ${state.player.dir > 0 ? 'DIREITA ▶' : 'ESQUERDA ◀'}.`);
-    resolveEnemyPhase(state);
-    return { ok: true };
-  }
-
-  function waitPlayer(state) {
-    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
-    state.lastEvents = [];
-    state.player.shield += 2;
-    if (state.player.swapCd > 0) state.player.swapCd -= 1;
-    for (const uid of Object.keys(state.weaponCds)) {
-      if (state.weaponCds[uid] > 0) state.weaponCds[uid] -= 1;
-    }
-    state.log.unshift('🛡️ Aguardou em Guarda (+2 Escudo e -1 Recarga extra).');
-    resolveEnemyPhase(state);
-    return { ok: true };
-  }
-
-  function queueWeapon(state, organUid) {
-    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
-    if (state.queue.length >= 3) return { ok: false, reason: 'Fila cheia (máx. 3 armas).' };
-    if (state.queue.includes(organUid)) return { ok: false, reason: 'Arma já está na Fila.' };
-    const { weapons } = computeGeneratedAttacks(state);
-    const w = weapons.find(x => x.uid === organUid);
-    if (!w) return { ok: false, reason: 'Arma não está equipada na grade 5×4.' };
-    if (w.cd > 0) return { ok: false, reason: `Em recarga (${w.cd}t).` };
-
-    state.lastEvents = [];
-    state.queue.push(organUid);
-    state.log.unshift(`📥 [${w.icon} ${w.name}] preparado na Fila (${state.queue.length}/3).`);
-    resolveEnemyPhase(state);
-    return { ok: true };
-  }
-
-  function removeQueuedWeapon(state, organUid) {
-    const idx = state.queue.indexOf(organUid);
-    if (idx === -1) return { ok: false };
-    state.queue.splice(idx, 1);
-    return { ok: true };
-  }
-
-  function executeQueue(state) {
-    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
-    if (state.queue.length === 0) return { ok: false, reason: 'Prepare pelo menos 1 arma na Fila!' };
-
-    state.lastEvents = [];
-    const aliveBefore = state.enemies.filter(e => e.hp > 0).length;
-    const { weapons } = computeGeneratedAttacks(state);
-    const toRun = [...state.queue];
-    state.queue = [];
-
-    toRun.forEach((uid, idx) => {
-      const w = weapons.find(x => x.uid === uid);
-      if (!w) return;
-      executeSingleWeapon(state, w, idx);
-      state.weaponCds[uid] = w.cdMax > 0 ? w.cdMax + 1 : 0;
-    });
-
-    // COMBO KILL (Shogun magic): matar 2+ inimigos no mesmo disparo recarrega -2 CD e cura +2 PV!
-    const aliveAfter = state.enemies.filter(e => e.hp > 0).length;
-    const kills = aliveBefore - aliveAfter;
-    if (kills >= 2) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
-      for (const uid of Object.keys(state.weaponCds)) {
-        state.weaponCds[uid] = Math.max(0, state.weaponCds[uid] - 2);
-      }
-      pushEvent(state, { type: 'COMBO_KILL', pos: state.player.pos, text: `🔥 COMBO ×${kills}! +2PV`, shake: true });
-      state.log.unshift(`🔥 COMBO KILL ×${kills}! Todas as armas recarregaram -2 CD e você curou +2 PV!`);
-    }
-
-    resolveEnemyPhase(state);
-    return { ok: true, kills };
-  }
-
   function startNextWave(state) {
-    if (state.phase !== 'WAVE_CLEAR') return { ok: false, reason: 'Onda atual ainda não terminou.' };
+    if (state.phase !== 'WAVE_CLEAR') return { ok: false, reason: 'Onda atual ainda ativa.' };
     if (state.pendingDraft) return { ok: false, reason: 'Escolha 1 dos 2 Loots antes de avançar!' };
     const organCount = state.gridPieces.filter(p => PIECES[p.pieceId].kind === 'ORGAN').length;
     if (organCount === 0) return { ok: false, reason: 'Encaixe pelo menos 1 Órgão na grade 5×4!' };
@@ -2116,71 +1914,76 @@
     return { ok: true };
   }
 
-  function previewExecuteQueue(state) {
-    if (state.phase !== 'COMBAT' || state.queue.length === 0) return null;
+  function previewWeapon(state, organUid) {
+    if (state.phase !== 'COMBAT') return null;
     const sim = cloneState(state);
     const { weapons } = computeGeneratedAttacks(sim);
-    const toRun = [...sim.queue];
-    sim.queue = [];
-    toRun.forEach((uid, idx) => {
-      const w = weapons.find(x => x.uid === uid);
-      if (w) executeSingleWeapon(sim, w, idx);
-    });
-    return {
-      playerPos: sim.player.pos,
-      playerDir: sim.player.dir,
-      enemies: sim.enemies.map(e => ({
-        id: e.id, pos: e.pos, dir: e.dir, hp: e.hp, exposed: e.exposed, state: e.state,
-      })),
-    };
+    const w = weapons.find(x => x.uid === organUid);
+    if (!w || w.cd > 0) return null;
+    // Simula só o golpe do jogador (sem fase inimiga) para destacar alvos!
+    const before = takeStripSnapshot(sim);
+    const p = sim.player;
+    for (let h = 0; h < w.hits; h++) {
+      if (w.pattern === 'MELEE_1') { const t = enemyAt(sim, p.pos + p.dir); if (t) applyWeaponHit(sim, w, t, p.dir); }
+      else if (w.pattern === 'SPEAR_2') {
+        const t1 = enemyAt(sim, p.pos + p.dir), t2 = enemyAt(sim, p.pos + p.dir * 2);
+        for (const t of (w.push > 0 ? [t2, t1] : [t1, t2])) if (t && t.hp > 0) applyWeaponHit(sim, w, t, p.dir);
+      } else if (w.pattern === 'SWIRL') {
+        const tf = enemyAt(sim, p.pos + p.dir), tb = enemyAt(sim, p.pos - p.dir);
+        if (tf) applyWeaponHit(sim, w, tf, p.dir);
+        if (tb) applyWeaponHit(sim, w, tb, -p.dir);
+      } else if (w.pattern === 'SHADOW_KAMA') {
+        const t = enemyAt(sim, p.pos + p.dir * 2); if (t) applyWeaponHit(sim, w, t, p.dir, true);
+      } else if (w.pattern === 'ARROW') {
+        const t = firstEnemyInDir(sim, p.pos, p.dir);
+        if (t) {
+          if (w.swapTarget) { const op = p.pos; p.pos = t.pos; t.pos = op; applyWeaponHit(sim, w, t, -p.dir); }
+          else applyWeaponHit(sim, w, t, p.dir);
+        }
+      } else if (w.pattern === 'GRAPPLE') {
+        const t = firstEnemyInDir(sim, p.pos, p.dir);
+        if (t) {
+          if (w.swapTarget) { const op = p.pos; p.pos = t.pos; t.pos = op; applyWeaponHit(sim, w, t, -p.dir); }
+          else { const dest = p.pos + p.dir; if (dest !== t.pos && !actorAt(sim, dest)) t.pos = dest; applyWeaponHit(sim, w, t, p.dir); }
+        }
+      } else if (w.pattern === 'SHADOW_DASH') {
+        const passed = []; let c = p.pos + p.dir;
+        while (c >= 0 && c < STRIP_LEN) { const e = enemyAt(sim, c); if (e) { passed.push(e); c += p.dir; } else break; }
+        if (w.swapTarget && passed.length > 0) { const op = p.pos; p.pos = passed[0].pos; passed[0].pos = op; applyWeaponHit(sim, w, passed[0], -p.dir, true); }
+        else if (c >= 0 && c < STRIP_LEN && !actorAt(sim, c)) { p.pos = c; for (const e of passed) applyWeaponHit(sim, w, e, p.dir, true); }
+      }
+    }
+    return { before, after: takeStripSnapshot(sim) };
   }
 
   return {
-    VERSION,
-    GRID_W,
-    GRID_H,
-    STRIP_LEN,
-    PIECES,
-    WAVES,
-    getPieceGeometry,
-    getPlacedCells,
-    canPlaceOnGrid,
-    computeGeneratedAttacks,
-    createInitialState,
-    cloneState,
-    canRecombine,
-    placePieceOnGrid,
-    movePieceToReserve,
-    chooseDraftLoot,
-    getEnemyThreatTiles,
-    extractExposedGene,
-    movePlayer,
-    turnPlayer,
-    waitPlayer,
-    queueWeapon,
-    removeQueuedWeapon,
-    executeQueue,
-    startNextWave,
-    previewExecuteQueue,
+    VERSION, GRID_W, GRID_H, STRIP_LEN, PIECES, REACTIONS, WAVES,
+    getPieceGeometry, getPlacedCells, canPlaceOnGrid, computeGeneratedAttacks,
+    createInitialState, cloneState, canRecombine, placePieceOnGrid, movePieceToReserve,
+    chooseDraftLoot, getEnemyThreatTiles, extractExposedGene,
+    movePlayerFree, flipPlayerFree, fireWeaponDirect, waitGuardTurn, startNextWave, previewWeapon,
   };
 });
 
 </script>
   <script>
-/* O Enxerto v7.5 · Quimera Viva (Shogun 1D Cinético + Lootbound 5×4 Sináptico + Spore) */
+/* O Enxerto v8.0 · UI "Síntese A + B" (Combate Fluido Animado + Drag-and-Drop 5×4 + Reações Alquímicas) */
 (function () {
   'use strict';
 
-  const E = window.EnxertoV7;
-  if (!E) throw new Error('EnxertoV7 engine não carregado.');
+  const E = window.EnxertoV8;
+  if (!E) throw new Error('EnxertoV8 engine não carregado.');
 
   let state = E.createInitialState();
   let soundOn = true;
   let audioCtx = null;
 
+  // Interação 5×4 (suporta Arrastar & Soltar E Clique-a-Clique!)
   let held = null; // { uid, pieceId, rot, fromGrid } | null
   let hoverCell = null; // { x, y } | null
-  let previewFire = false;
+  let dragState = null; // { startX, startY, moved, active } | null
+  let hoverWeaponUid = null;
+  let animating = false;
 
   // ==================== WEB AUDIO SFX ====================
   function playTone(freq, dur, type = 'triangle', vol = 0.08, endFreq = null) {
@@ -2205,16 +2008,17 @@
   }
 
   const sfx = {
-    click: () => playTone(460, 0.055, 'sine', 0.05, 540),
-    rotate: () => playTone(520, 0.065, 'triangle', 0.06, 700),
+    click: () => playTone(460, 0.05, 'sine', 0.05, 540),
+    rotate: () => playTone(540, 0.06, 'triangle', 0.06, 720),
     graft: () => { playTone(380, 0.08, 'triangle', 0.08, 640); setTimeout(() => playTone(680, 0.12, 'sine', 0.08, 920), 65); },
-    error: () => playTone(170, 0.12, 'sawtooth', 0.07, 110),
-    hit: () => playTone(230, 0.13, 'sawtooth', 0.09, 85),
+    alchemy: () => { [440, 659, 880, 1175].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'sine', 0.08), i * 55)); },
+    error: () => playTone(170, 0.11, 'sawtooth', 0.07, 110),
+    hit: () => playTone(230, 0.12, 'sawtooth', 0.09, 85),
     boom: () => { playTone(130, 0.24, 'sawtooth', 0.12, 42); setTimeout(() => playTone(95, 0.2, 'square', 0.08, 38), 55); },
-    swap: () => { playTone(340, 0.09, 'sine', 0.07, 720); setTimeout(() => playTone(720, 0.09, 'sine', 0.07, 360), 75); },
+    swap: () => { playTone(340, 0.08, 'sine', 0.07, 720); setTimeout(() => playTone(720, 0.08, 'sine', 0.07, 360), 70); },
     shock: () => playTone(920, 0.11, 'square', 0.06, 420),
     step: () => playTone(290, 0.05, 'sine', 0.05, 220),
-    combo: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'triangle', 0.09), i * 65)); },
+    combo: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'triangle', 0.09), i * 60)); },
     win: () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.08), i * 80)); },
   };
 
@@ -2223,32 +2027,36 @@
   const elHudWave = document.getElementById('hud-wave');
   const elHudHp = document.getElementById('hud-hp');
   const elHudShield = document.getElementById('hud-shield');
-  const elHudRecomb = document.getElementById('hud-recomb');
   const elHudBoss = document.getElementById('hud-boss');
   const elHudSwapCd = document.getElementById('hud-swap-cd');
+  const elBudMove = document.getElementById('bud-move');
+  const elBudAtk = document.getElementById('bud-atk');
+  const elBudInv = document.getElementById('bud-inv');
   const elWaveTitle = document.getElementById('wave-title');
   const elTurnLabel = document.getElementById('turn-label');
   const elWaveBanner = document.getElementById('wave-banner-slot');
   const elWaveHint = document.getElementById('wave-hint');
+  const elStripStage = document.getElementById('strip-stage');
   const elCombatStrip = document.getElementById('combat-strip');
-  const elQueueSlots = document.getElementById('queue-slots');
   const elWeaponsGrid = document.getElementById('weapons-grid');
   const elCombatLog = document.getElementById('combat-log');
   const elInvModeBadge = document.getElementById('inv-mode-badge');
   const elChimeraSvgWrap = document.getElementById('chimera-svg-wrap');
   const elChimeraTitle = document.getElementById('chimera-title');
   const elChimeraDesc = document.getElementById('chimera-desc');
+  const elReactionsStrip = document.getElementById('reactions-strip');
   const elHoldingBar = document.getElementById('holding-bar');
   const elOrgGrid = document.getElementById('organism-grid');
   const elSynapseSvg = document.getElementById('synapse-svg');
+  const elReserveDropzone = document.getElementById('reserve-dropzone');
   const elReserveCount = document.getElementById('reserve-count');
   const elReserveGrid = document.getElementById('reserve-grid');
+  const elDragFloater = document.getElementById('drag-floater');
 
   const btnLeft = document.getElementById('btn-left');
   const btnFlip = document.getElementById('btn-flip');
   const btnRight = document.getElementById('btn-right');
   const btnWait = document.getElementById('btn-wait');
-  const btnFire = document.getElementById('btn-fire');
   const btnRotate = document.getElementById('btn-rotate');
   const btnToReserve = document.getElementById('btn-to-reserve');
   const btnCancelHold = document.getElementById('btn-cancel-hold');
@@ -2256,80 +2064,71 @@
   const btnRestart = document.getElementById('btn-restart');
 
   // ==================== PROCEDURAL SPORE CHIMERA SVG ====================
-  function renderChimeraSVG(activePartIds, activeModIds) {
+  function renderChimeraSVG(activePartIds, activeModIds, activeReactions) {
     const has = id => activePartIds.includes(id);
     const mod = id => activeModIds.includes(id);
+    const hasReact = activeReactions && activeReactions.length > 0;
 
     const bodyFill = mod('PECONHA') ? '#2c4d1f' : mod('NERVO') ? '#2b3b4e' : mod('TENDAO') ? '#3f1e2e' : '#1f3b2e';
-    const bodyStroke = mod('OSSO') ? '#e7e5e4' : mod('NERVO') ? '#facc15' : '#a3e635';
+    const bodyStroke = hasReact ? '#c084fc' : (mod('OSSO') ? '#e7e5e4' : mod('NERVO') ? '#facc15' : '#a3e635');
 
-    let svg = `<svg viewBox="0 0 110 76" width="90" height="62" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quimera Viva">`;
-
-    // Aura de Repique (eco duplo)
-    if (mod('REPIQUE')) {
-      svg += `<ellipse cx="55" cy="40" rx="34" ry="24" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>`;
+    let svg = `<svg viewBox="0 0 110 76" width="88" height="60" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quimera Viva">`;
+    if (hasReact) {
+      svg += `<ellipse cx="55" cy="40" rx="38" ry="27" fill="none" stroke="#c084fc" stroke-width="2" stroke-dasharray="5 3" opacity="0.85"/>`;
     }
-    // Cauda de Escorpião
     if (has('CAUDA')) {
       svg += `<path d="M 33 44 Q 14 40 16 20 Q 19 11 29 14" fill="none" stroke="${mod('OSSO') ? '#e7e5e4' : '#f472b6'}" stroke-width="5" stroke-linecap="round"/>`;
       svg += `<polygon points="28,10 36,14 29,18" fill="${mod('PECONHA') ? '#a3e635' : '#fb7185'}"/>`;
     }
-    // Patas Saltadoras (Louva-a-Deus)
     if (has('PATAS')) {
       svg += `<path d="M 42 52 L 32 67 L 44 69 M 66 52 L 77 67 L 65 69" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
     } else {
       svg += `<path d="M 44 54 L 41 66 M 64 54 L 67 66" fill="none" stroke="#6ee7b7" stroke-width="3.5" stroke-linecap="round"/>`;
     }
-    // Espinhos Dorsais
     if (has('ESPINHO') || has('FERRAO_CURVO')) {
       svg += `<polygon points="44,23 49,9 54,23" fill="#38bdf8" stroke="#0c1914" stroke-width="1"/>`;
       svg += `<polygon points="54,22 61,7 65,23" fill="${has('FERRAO_CURVO') ? '#facc15' : '#38bdf8'}" stroke="#0c1914" stroke-width="1"/>`;
     }
-    // Corpo Principal + Placas Ósseas
     svg += `<ellipse cx="55" cy="40" rx="23" ry="17" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="${mod('OSSO') ? 3.2 : 2}"/>`;
-    if (mod('OSSO')) {
-      svg += `<path d="M 41 34 Q 55 25 69 34" fill="none" stroke="#e7e5e4" stroke-width="3" stroke-linecap="round"/>`;
-    }
-    // Bolsas Ácidas
-    if (mod('PECONHA')) {
-      svg += `<circle cx="44" cy="42" r="4.5" fill="#a3e635" opacity="0.9"/><circle cx="53" cy="47" r="3.5" fill="#bef264" opacity="0.9"/>`;
-    }
-    // Pinça Colossal
-    if (has('PINCA')) {
-      svg += `<path d="M 73 46 Q 91 54 96 42 Q 89 44 84 40 Q 92 38 96 31 Q 84 31 74 37" fill="#f97316" stroke="#fed7aa" stroke-width="1.3"/>`;
-    }
-    // Mandíbulas
+    if (mod('OSSO')) svg += `<path d="M 41 34 Q 55 25 69 34" fill="none" stroke="#e7e5e4" stroke-width="3" stroke-linecap="round"/>`;
+    if (mod('PECONHA')) svg += `<circle cx="44" cy="42" r="4.5" fill="#a3e635" opacity="0.9"/><circle cx="53" cy="47" r="3.5" fill="#bef264" opacity="0.9"/>`;
+    if (has('PINCA')) svg += `<path d="M 73 46 Q 91 54 96 42 Q 89 44 84 40 Q 92 38 96 31 Q 84 31 74 37" fill="#f97316" stroke="#fed7aa" stroke-width="1.3"/>`;
     if (has('MANDIBULA')) {
       svg += `<path d="M 74 33 L 91 27 L 82 37 Z" fill="#fb923c" stroke="#fff" stroke-width="0.9"/>`;
       svg += `<path d="M 74 45 L 91 50 L 82 41 Z" fill="#fb923c" stroke="#fff" stroke-width="0.9"/>`;
     }
-    // Língua Chicote
     if (has('LINGUA')) {
       svg += `<path d="M 77 39 Q 94 37 104 30" fill="none" stroke="#e879f9" stroke-width="3" stroke-linecap="round"/>`;
       svg += `<circle cx="104" cy="30" r="3.2" fill="#f0abfc"/>`;
     }
-    // Olho Biológico
     svg += `<circle cx="66" cy="35" r="4.2" fill="#070c0a"/><circle cx="67.2" cy="34.2" r="1.8" fill="${mod('TENDAO') ? '#fb7185' : '#facc15'}"/>`;
-
-    // Tendões Rubros
-    if (mod('TENDAO')) {
-      svg += `<path d="M 38 48 Q 55 58 72 48" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2"/>`;
-    }
-    // Arcos Voltaicos
+    if (mod('TENDAO')) svg += `<path d="M 38 48 Q 55 58 72 48" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2"/>`;
     if (mod('NERVO')) {
       svg += `<polyline points="35,24 41,17 44,22 50,14" fill="none" stroke="#facc15" stroke-width="2"/>`;
       svg += `<polyline points="68,22 75,15 78,20 85,13" fill="none" stroke="#facc15" stroke-width="2"/>`;
     }
-
-    svg += `</svg>`;
-    return svg;
+    return svg + `</svg>`;
   }
 
-  // ==================== KINETIC PLAYBACK (POPUPS + SHAKE + SFX) ====================
+  // ==================== TIMELINE CHOREOGRAPHY PLAYBACK ====================
   function triggerShake() {
     elCombatPanel.classList.remove('shake');
     void elCombatPanel.offsetWidth;
     elCombatPanel.classList.add('shake');
+  }
+
+  function spawnBeam(fromIdx, toIdx) {
+    if (typeof fromIdx !== 'number' || typeof toIdx !== 'number' || fromIdx === toIdx) return;
+    const minI = Math.min(fromIdx, toIdx);
+    const maxI = Math.max(fromIdx, toIdx);
+    const leftPct = (minI + 0.5) / E.STRIP_LEN * 100;
+    const widthPct = (maxI - minI) / E.STRIP_LEN * 100;
+    const beam = document.createElement('div');
+    beam.className = 'beam-fx';
+    beam.style.left = `${leftPct}%`;
+    beam.style.width = `${widthPct}%`;
+    elStripStage.appendChild(beam);
+    setTimeout(() => beam.remove(), 320);
   }
 
   function spawnCellPopup(pos, text, styleCls = '') {
@@ -2342,40 +2141,54 @@
     setTimeout(() => pop.remove(), 980);
   }
 
-  function playKineticEvents(events) {
-    if (!events || events.length === 0) return;
-    events.forEach((ev, idx) => {
+  function playTimeline(timeline, onComplete) {
+    if (!timeline || timeline.length === 0) {
+      renderAll();
+      if (onComplete) onComplete();
+      return;
+    }
+    animating = true;
+    renderControlsState();
+
+    const stepMs = 230;
+    timeline.forEach((beat, idx) => {
       setTimeout(() => {
-        const cell = typeof ev.pos === 'number'
-          ? elCombatStrip.querySelector(`.strip-cell[data-strip="${ev.pos}"]`)
+        if (beat.snapshot) renderCombatStrip(beat.snapshot);
+        if (beat.shake) triggerShake();
+        if (typeof beat.from === 'number' && typeof beat.to === 'number') spawnBeam(beat.from, beat.to);
+
+        const cell = typeof beat.pos === 'number'
+          ? elCombatStrip.querySelector(`.strip-cell[data-strip="${beat.pos}"]`)
           : null;
-        if (ev.shake) triggerShake();
 
-        if (ev.type === 'EXPLODE') {
+        if (beat.type === 'EXPLODE') {
           sfx.boom();
-          if (cell) { cell.classList.add('flash-boom'); setTimeout(() => cell.classList.remove('flash-boom'), 320); }
-        } else if (ev.type === 'COMBO_KILL') {
-          sfx.combo();
-        } else if (ev.type === 'SWAP') {
-          sfx.swap();
-        } else if (ev.type === 'SHOCK') {
-          sfx.shock();
-        } else if (ev.type === 'HIT_ENEMY' || ev.type === 'HIT_PLAYER' || ev.type === 'KILL') {
+          if (cell) { cell.classList.add('flash-boom'); setTimeout(() => cell.classList.remove('flash-boom'), 280); }
+        } else if (beat.type === 'COMBO_KILL') sfx.combo();
+        else if (beat.type === 'SWAP') sfx.swap();
+        else if (beat.type === 'SHOCK') sfx.shock();
+        else if (beat.type === 'HIT_ENEMY' || beat.type === 'HIT_PLAYER' || beat.type === 'KILL') {
           sfx.hit();
-          if (cell) { cell.classList.add('flash-hit'); setTimeout(() => cell.classList.remove('flash-hit'), 240); }
-        }
+          if (cell) { cell.classList.add('flash-hit'); setTimeout(() => cell.classList.remove('flash-hit'), 210); }
+        } else if (beat.type === 'STEP' || beat.type === 'TURN' || beat.type === 'DASH') sfx.step();
 
-        if (typeof ev.pos === 'number' && ev.text) {
-          const cls = (ev.type === 'HIT_PLAYER' || ev.type === 'HIT_ENEMY' || ev.type === 'EXPLODE')
+        if (typeof beat.pos === 'number' && beat.text) {
+          const cls = (beat.type === 'HIT_PLAYER' || beat.type === 'HIT_ENEMY' || beat.type === 'EXPLODE')
             ? 'dmg'
-            : (ev.type === 'COMBO_KILL' || ev.type === 'EXTRACT' || ev.type === 'SWAP') ? 'good' : '';
-          spawnCellPopup(ev.pos, ev.text, cls);
+            : (beat.type === 'COMBO_KILL' || beat.type === 'EXTRACT' || beat.type === 'SWAP' || beat.type === 'HEAL') ? 'good' : '';
+          spawnCellPopup(beat.pos, beat.text, cls);
         }
-      }, idx * 145);
+      }, idx * stepMs);
     });
+
+    setTimeout(() => {
+      animating = false;
+      renderAll();
+      if (onComplete) onComplete();
+    }, timeline.length * stepMs + 140);
   }
 
-  // ==================== HELPERS DE UI ====================
+  // ==================== UI HELPERS ====================
   function renderMiniShapeHTML(pieceId, rot = 0) {
     const def = E.PIECES[pieceId];
     const geo = E.getPieceGeometry(pieceId, rot);
@@ -2398,8 +2211,7 @@
         else html += `<div class="ms-cell"></div>`;
       }
     }
-    html += `</div>`;
-    return html;
+    return html + `</div>`;
   }
 
   function renderPatternMini(patternViz) {
@@ -2419,25 +2231,25 @@
     renderCombatLog();
   }
 
-  // ==================== RENDER: HUD, DRAFT & BANNERS ====================
+  // ==================== RENDER: HUD & BUDGET ====================
   function renderTopHud() {
     elHudWave.textContent = `Onda ${state.waveIndex + 1}/${E.WAVES.length}`;
     elHudHp.textContent = `❤️ ${state.player.hp}/${state.player.maxHp}`;
     elHudShield.textContent = `🛡️ ${state.player.shield}`;
     elHudBoss.textContent = `👑 Chefe: ${state.bossMutations.length > 0 ? state.bossMutations.map(id => E.PIECES[id].icon).join('') : 'Base'}`;
-    elHudSwapCd.textContent = state.player.swapCd === 0
-      ? '⚡ Troca Rápida: PRONTA'
-      : `⚡ Troca Rápida: ⏳${state.player.swapCd}t`;
 
-    if (state.phase === 'WAVE_CLEAR') {
-      elHudRecomb.textContent = '🧬 Ajustes: ∞ (Livre!)';
-      elInvModeBadge.textContent = '∞ Recombinação LIVRE entre ondas!';
-    } else {
-      elHudRecomb.textContent = `🧬 Ajustes: ${state.recombinesLeft}/1`;
-      elInvModeBadge.textContent = state.recombinesLeft > 0
-        ? '1 ajuste grátis disponível neste turno!'
-        : 'Ajuste usado (renova no próximo turno)';
-    }
+    const inCombat = state.phase === 'COMBAT';
+    elBudMove.textContent = `👣 Passo/Troca Grátis: ${state.movesLeft}/1`;
+    elBudMove.className = `budget-chip ${inCombat && state.movesLeft > 0 ? 'ready-move' : ''}`;
+    elBudAtk.textContent = `⚔️ Golpe Direto: ${state.attacksLeft}/1`;
+    elBudAtk.className = `budget-chip ${inCombat && state.attacksLeft > 0 ? 'ready-atk' : ''}`;
+    elBudInv.textContent = state.phase === 'WAVE_CLEAR' ? '🧬 Ajuste 5×4: ∞ LIVRE!' : `🧬 Ajuste 5×4: ${state.recombinesLeft}/1`;
+    elBudInv.className = `budget-chip ${E.canRecombine(state) ? 'ready-inv' : ''}`;
+    elHudSwapCd.textContent = state.player.swapCd === 0 ? '⚡ Troca Rápida: PRONTA' : `⚡ Troca: ⏳${state.player.swapCd}t`;
+
+    elInvModeBadge.textContent = state.phase === 'WAVE_CLEAR'
+      ? '∞ Recombinação LIVRE entre ondas!'
+      : (state.recombinesLeft > 0 ? '1 ajuste grátis disponível neste turno!' : 'Ajuste usado (renova após atacar)');
 
     elWaveTitle.textContent = `⚔️ ${state.waveName}`;
     elTurnLabel.textContent = `Turno ${state.turn}`;
@@ -2456,16 +2268,16 @@
                 <span class="res-kind ${def.kind === 'ORGAN' ? 'organ' : 'variation'}">${def.kind === 'ORGAN' ? 'Órgão' : 'Variação'}</span>
               </div>
               ${renderMiniShapeHTML(pid, 0)}
-              <div style="font-size:0.75rem; color:#d2eae0;">${def.kind === 'ORGAN' ? def.desc : def.shortEffect}</div>
-              <div class="draft-boss-warn">👑 Se você escolher este, o Chefe Final absorve <strong>${otherDef.icon} ${otherDef.name}</strong>!</div>
+              <div style="font-size:0.74rem; color:#d2eae0;">${def.kind === 'ORGAN' ? def.desc : def.shortEffect}</div>
+              <div class="draft-boss-warn">👑 Peça rejeitada vai p/ Chefe: <strong>${otherDef.icon} ${otherDef.name}</strong></div>
             </button>
           `;
         }).join('');
 
         elWaveBanner.innerHTML = `
           <div class="wave-banner">
-            <div style="font-weight:900; color:#bef264; font-size:0.95rem;">🎁 ONDA VENCIDA (+4 PV)! DILEMA DO ENXERTO (Estilo Lootbound)</div>
-            <div style="font-size:0.77rem; color:var(--text);">Escolha <strong>1 Peça</strong> para sua Bandeja — a peça <strong>rejeitada</strong> será enxertada na 👑 Quimera Soberana!</div>
+            <div style="font-weight:900; color:#bef264; font-size:0.94rem;">🎁 ONDA VENCIDA (+4 PV)! ESCOLHA 1 PEÇA (Estilo Lootbound)</div>
+            <div style="font-size:0.76rem; color:var(--text);">Dica: combine 2 Variações encostando ★ para ativar <strong>Super-Reações Alquímicas</strong>!</div>
             <div class="draft-grid">${cardsHtml}</div>
           </div>
         `;
@@ -2473,7 +2285,6 @@
           btn.addEventListener('click', () => {
             const res = E.chooseDraftLoot(state, btn.dataset.draft);
             if (!res.ok) { sfx.error(); return; }
-            held = { uid: res.uid, pieceId: res.pieceId, rot: 0, fromGrid: false };
             sfx.graft();
             renderAll();
           });
@@ -2482,8 +2293,8 @@
         elWaveBanner.innerHTML = `
           <div class="wave-banner" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
             <div>
-              <div style="font-weight:900; color:#bef264;">🧬 Recombine seu Organismo 5×4 à vontade!</div>
-              <div style="font-size:0.77rem;">Quando sua Quimera estiver pronta, avance para a próxima onda.</div>
+              <div style="font-weight:900; color:#bef264;">🧬 Arraste e recombine livremente no Organismo 5×4!</div>
+              <div style="font-size:0.76rem;">Tente encostar ★ de 2 Variações diferentes para ligar Super-Reações Alquímicas!</div>
             </div>
             <button class="btn primary" id="btn-next-wave">⚔️ Iniciar Onda ${state.waveIndex + 2} ➔</button>
           </div>
@@ -2500,8 +2311,8 @@
       elWaveBanner.innerHTML = `
         <div class="wave-banner" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
           <div>
-            <div style="font-weight:900; color:#fde047; font-size:1.05rem;">🏆 VITÓRIA SUPREMA! A Quimera Soberana caiu!</div>
-            <div style="font-size:0.8rem;">Sobreviveu às 4 ondas com ${state.player.hp}/${state.player.maxHp} PV!</div>
+            <div style="font-weight:900; color:#fde047; font-size:1.05rem;">🏆 VITÓRIA SUPREMA! A Quimera Soberana foi pulverizada!</div>
+            <div style="font-size:0.8rem;">Você completou as 4 ondas com ${state.player.hp}/${state.player.maxHp} PV!</div>
           </div>
           <button class="btn primary" id="btn-play-again">🔄 Jogar Novamente</button>
         </div>
@@ -2512,7 +2323,7 @@
         <div class="wave-banner" style="border-color:var(--danger); background:rgba(251,113,133,0.14); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
           <div>
             <div style="font-weight:900; color:#fecdd3; font-size:1.05rem;">💀 ORGANISMO ABATIDO NA ONDA ${state.waveIndex + 1}</div>
-            <div style="font-size:0.79rem;">Dica: clique no inimigo adjacente para usar ⚡ Troca Rápida e jogue inimigos na mira do 🦏 Javali ou 💣 Esporo!</div>
+            <div style="font-size:0.78rem;">Use seu Passo Grátis para sair das miras ⚠️ e arraste peças no 5×4 para ativar Super-Reações!</div>
           </div>
           <button class="btn primary" id="btn-retry">🔄 Tentar Novamente</button>
         </div>
@@ -2523,34 +2334,47 @@
     }
   }
 
-  // ==================== RENDER: FAIXA 1D ====================
-  function renderCombatStrip() {
+  // ==================== RENDER: FAIXA 1D (ACEITA SNAPSHOT DA TIMELINE!) ====================
+  function renderCombatStrip(snapOverride = null) {
+    const viewPlayerPos = snapOverride ? snapOverride.playerPos : state.player.pos;
+    const viewPlayerDir = snapOverride ? snapOverride.playerDir : state.player.dir;
+    const viewPlayerHp = snapOverride ? snapOverride.playerHp : state.player.hp;
+    const viewPlayerShield = snapOverride ? snapOverride.playerShield : state.player.shield;
+    const viewAcid = snapOverride ? snapOverride.acidTiles : state.acidTiles;
+    const viewEnemies = snapOverride ? snapOverride.enemies : state.enemies;
+
+    // Ameaças telegrafadas
+    const simForThreat = snapOverride
+      ? { player: { pos: viewPlayerPos }, enemies: viewEnemies }
+      : state;
     const threatByCell = new Map();
-    for (const e of state.enemies) {
+    for (const e of viewEnemies) {
       if (e.hp <= 0 || e.state !== 'PRIMED') continue;
-      for (const t of E.getEnemyThreatTiles(state, e)) {
+      for (const t of E.getEnemyThreatTiles(simForThreat, e)) {
         threatByCell.set(t, (threatByCell.get(t) || 0) + e.dmg);
       }
     }
 
-    const preview = previewFire ? E.previewExecuteQueue(state) : null;
+    // Prévia ao passar mouse em 1 arma
+    const preview = !snapOverride && !animating && hoverWeaponUid ? E.previewWeapon(state, hoverWeaponUid) : null;
     const previewChangedPos = new Set();
     if (preview) {
-      for (const pe of preview.enemies) {
-        const cur = state.enemies.find(x => x.id === pe.id);
+      for (const pe of preview.after.enemies) {
+        const cur = viewEnemies.find(x => x.id === pe.id);
         if (cur && (pe.hp < cur.hp || pe.pos !== cur.pos || pe.dir !== cur.dir)) previewChangedPos.add(cur.pos);
       }
     }
 
     let html = '';
     for (let i = 0; i < E.STRIP_LEN; i++) {
-      const isPlayer = state.player.pos === i;
-      const enemy = state.enemies.find(e => e.hp > 0 && e.pos === i);
-      const isAcid = state.acidTiles.includes(i);
+      const isPlayer = viewPlayerPos === i;
+      const enemy = viewEnemies.find(e => e.hp > 0 && e.pos === i);
+      const isAcid = viewAcid.includes(i);
       const threatDmg = threatByCell.get(i) || 0;
-      const distToPlayer = Math.abs(state.player.pos - i);
-      const isAdjEmpty = state.phase === 'COMBAT' && !enemy && distToPlayer === 1;
-      const isAdjSwap = state.phase === 'COMBAT' && !!enemy && distToPlayer === 1 && state.player.swapCd === 0;
+      const distToPlayer = Math.abs(viewPlayerPos - i);
+      const canStep = !snapOverride && !animating && state.phase === 'COMBAT' && state.movesLeft > 0 && distToPlayer === 1;
+      const isAdjEmpty = canStep && !enemy;
+      const isAdjSwap = canStep && !!enemy && state.player.swapCd === 0;
 
       const cls = ['strip-cell'];
       if (isPlayer) cls.push('player-cell');
@@ -2564,24 +2388,24 @@
       const topRight = threatDmg > 0 ? `<span class="intent-tag">⚠️${threatDmg}</span>` : `<span></span>`;
 
       let body = `<div style="color:#304f41; font-size:1.1rem;">·</div>`;
-      let bottom = `<div style="font-size:0.6rem; color:var(--muted);">${isAdjEmpty ? '👣 Andar' : '—'}</div>`;
+      let bottom = `<div style="font-size:0.6rem; color:var(--muted);">${isAdjEmpty ? '👣 Passo Grátis' : '—'}</div>`;
 
       if (isPlayer) {
-        const arrow = state.player.dir > 0 ? '▶' : '◀';
+        const arrow = viewPlayerDir > 0 ? '▶' : '◀';
         body = `
           <div class="actor-sprite">
-            ${state.player.dir < 0 ? `<span class="facing-arrow">${arrow}</span>` : ''}
+            ${viewPlayerDir < 0 ? `<span class="facing-arrow">${arrow}</span>` : ''}
             <span>🧬</span>
-            ${state.player.dir > 0 ? `<span class="facing-arrow">${arrow}</span>` : ''}
+            ${viewPlayerDir > 0 ? `<span class="facing-arrow">${arrow}</span>` : ''}
           </div>
           <div class="actor-name">QUIMERA</div>
         `;
-        bottom = `<div class="hp-badge" style="color:#bef264;">${state.player.hp}♥${state.player.shield > 0 ? ` +${state.player.shield}🛡️` : ''}</div>`;
+        bottom = `<div class="hp-badge" style="color:#bef264;">${viewPlayerHp}♥${viewPlayerShield > 0 ? ` +${viewPlayerShield}🛡️` : ''}</div>`;
       } else if (enemy) {
         const arrow = enemy.dir > 0 ? '▶' : '◀';
         const atkTag = enemy.state === 'PRIMED' ? `⚠️${enemy.dmg}` : `${enemy.dmg}⚔`;
         const lootDef = enemy.lootPieceId && !enemy.disarmed ? E.PIECES[enemy.lootPieceId] : null;
-        const prevE = preview ? preview.enemies.find(pe => pe.id === enemy.id) : null;
+        const prevE = preview ? preview.after.enemies.find(pe => pe.id === enemy.id) : null;
         const hpPreview = prevE && prevE.hp < enemy.hp ? `→${prevE.hp <= 0 ? '☠️' : `${prevE.hp}♥`}` : '';
         const traitCls = enemy.trait === 'EXPLOSIVE' ? 'trait-chip boom' : enemy.trait === 'FRONT_SHIELD' ? 'trait-chip shield' : 'trait-chip';
 
@@ -2595,7 +2419,7 @@
           ${enemy.traitLabel ? `<div class="${traitCls}">${enemy.traitLabel}</div>` : ''}
         `;
 
-        if (enemy.exposed && lootDef) {
+        if (!snapOverride && enemy.exposed && lootDef) {
           bottom = `
             <div class="hp-badge" style="color:#fecdd3;">${enemy.hp}♥${hpPreview}${enemy.poison > 0 ? ` 🧪${enemy.poison}` : ''}</div>
             <button class="extract-btn" data-extract="${enemy.id}">✂️ Arrancar ${lootDef.icon}</button>
@@ -2603,7 +2427,7 @@
         } else {
           bottom = `
             <div class="hp-badge" style="color:#fecdd3;">${enemy.hp}♥${hpPreview} · ${atkTag}${enemy.poison > 0 ? ` 🧪${enemy.poison}` : ''}</div>
-            ${isAdjSwap ? `<div class="swap-hint">⚡ Clique p/ Trocar</div>` : (lootDef ? `<div style="font-size:0.56rem; color:#93b5a6;">Loot: ${lootDef.icon}</div>` : '')}
+            ${isAdjSwap ? `<div class="swap-hint">⚡ Troca Grátis</div>` : (lootDef ? `<div style="font-size:0.55rem; color:#93b5a6;">Loot: ${lootDef.icon}</div>` : '')}
           `;
         }
       }
@@ -2618,74 +2442,60 @@
     }
     elCombatStrip.innerHTML = html;
 
-    elCombatStrip.querySelectorAll('.clickable-step, .clickable-swap').forEach(cell => {
-      cell.addEventListener('click', () => {
-        const idx = Number(cell.dataset.strip);
-        const delta = idx - state.player.pos;
-        if (Math.abs(delta) === 1) doMove(delta);
+    if (!snapOverride) {
+      elCombatStrip.querySelectorAll('.clickable-step, .clickable-swap').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const idx = Number(cell.dataset.strip);
+          const delta = idx - state.player.pos;
+          if (Math.abs(delta) === 1) doFreeMove(delta);
+        });
       });
-    });
 
-    elCombatStrip.querySelectorAll('[data-extract]').forEach(btn => {
-      btn.addEventListener('click', ev => {
-        ev.stopPropagation();
-        const res = E.extractExposedGene(state, btn.dataset.extract);
-        if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
-        held = { uid: res.uid, pieceId: res.pieceId, rot: 0, fromGrid: false };
-        sfx.graft();
-        renderAll(true);
+      elCombatStrip.querySelectorAll('[data-extract]').forEach(btn => {
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (animating) return;
+          const res = E.extractExposedGene(state, btn.dataset.extract);
+          if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+          sfx.graft();
+          playTimeline(state.timeline);
+        });
       });
-    });
+    }
   }
 
-  // ==================== RENDER: FILA & ARMAS ====================
-  function renderQueueAndWeapons() {
-    const inCombat = state.phase === 'COMBAT';
-    const { weapons } = E.computeGeneratedAttacks(state);
-
+  function renderControlsState() {
+    const inCombat = state.phase === 'COMBAT' && !animating;
+    const canMove = inCombat && state.movesLeft > 0;
     const leftEnemy = state.enemies.find(e => e.hp > 0 && e.pos === state.player.pos - 1);
     const rightEnemy = state.enemies.find(e => e.hp > 0 && e.pos === state.player.pos + 1);
-    btnLeft.disabled = !inCombat || state.player.pos === 0 || (!!leftEnemy && state.player.swapCd > 0);
-    btnRight.disabled = !inCombat || state.player.pos === E.STRIP_LEN - 1 || (!!rightEnemy && state.player.swapCd > 0);
-    btnLeft.textContent = leftEnemy && state.player.swapCd === 0 ? '⚡ Trocar ⬅' : '⬅ Andar';
-    btnRight.textContent = rightEnemy && state.player.swapCd === 0 ? '➡ Trocar ⚡' : 'Andar ➡';
-    btnLeft.className = leftEnemy && state.player.swapCd === 0 ? 'btn cyan' : 'btn';
-    btnRight.className = rightEnemy && state.player.swapCd === 0 ? 'btn cyan' : 'btn';
 
-    btnFlip.disabled = !inCombat;
+    btnLeft.disabled = !canMove || state.player.pos === 0 || (!!leftEnemy && state.player.swapCd > 0);
+    btnRight.disabled = !canMove || state.player.pos === E.STRIP_LEN - 1 || (!!rightEnemy && state.player.swapCd > 0);
+    btnLeft.textContent = leftEnemy && state.player.swapCd === 0 ? '⚡ Trocar ⬅' : '⬅ Passo';
+    btnRight.textContent = rightEnemy && state.player.swapCd === 0 ? '➡ Trocar ⚡' : 'Passo ➡';
+    btnLeft.className = leftEnemy && state.player.swapCd === 0 && canMove ? 'btn cyan' : 'btn';
+    btnRight.className = rightEnemy && state.player.swapCd === 0 && canMove ? 'btn cyan' : 'btn';
+    btnFlip.disabled = !canMove;
     btnWait.disabled = !inCombat;
-    btnFire.disabled = !inCombat || state.queue.length === 0;
+  }
 
-    let qHtml = '';
-    for (let i = 0; i < 3; i++) {
-      const uid = state.queue[i];
-      const w = uid ? weapons.find(x => x.uid === uid) : null;
-      if (w) qHtml += `<div class="q-slot filled" data-unqueue="${uid}" title="Clique para remover da fila">${i + 1}. ${w.icon} ${w.name}</div>`;
-      else qHtml += `<div class="q-slot">Slot ${i + 1}</div>`;
-      if (i < 2) qHtml += `<span style="color:var(--muted); font-weight:900;">➔</span>`;
-    }
-    elQueueSlots.innerHTML = qHtml;
-    elQueueSlots.querySelectorAll('[data-unqueue]').forEach(slot => {
-      slot.addEventListener('click', () => {
-        E.removeQueuedWeapon(state, slot.dataset.unqueue);
-        sfx.click();
-        renderAll(false);
-      });
-    });
+  function renderWeapons() {
+    renderControlsState();
+    const inCombat = state.phase === 'COMBAT' && !animating;
+    const { weapons } = E.computeGeneratedAttacks(state);
 
     elWeaponsGrid.innerHTML = weapons.map(w => {
-      const isQueued = state.queue.includes(w.uid);
-      const canQueue = inCombat && !isQueued && w.cd === 0 && state.queue.length < 3;
+      const canFire = inCombat && state.attacksLeft > 0 && w.cd === 0;
       const cls = ['weapon-card'];
-      if (w.mods.length > 0) cls.push('mutated');
-      if (isQueued) cls.push('queued');
-      if (!canQueue && !isQueued) cls.push('disabled');
+      if (w.reactions.length > 0) cls.push('reaction');
+      else if (w.mods.length > 0) cls.push('mutated');
 
       const dmgText = w.hits > 1 ? `${w.hits}× ${w.dmg} dano` : `${w.dmg} dano`;
-      const cdText = w.cd > 0 ? `⏳ ${w.cd}t` : `CD ${w.cdMax}`;
+      const cdText = w.cd > 0 ? `⏳ ${w.cd}t` : (w.cdMax === 0 ? 'CD 0 ⚡' : `CD ${w.cdMax}`);
 
       return `
-        <button class="${cls.join(' ')}" data-wuid="${w.uid}" ${!canQueue ? 'disabled' : ''}>
+        <button class="${cls.join(' ')}" data-wuid="${w.uid}" ${!canFire ? 'disabled' : ''}>
           <div class="wc-head">
             <span class="wc-name">${w.icon} ${w.name}</span>
             <span class="wc-lvl">Nv.${w.level}</span>
@@ -2694,11 +2504,10 @@
           <div class="wc-stats">
             <span class="wc-dmg">⚔️ ${dmgText}</span>
             <span class="wc-cd">⏱️ ${cdText}</span>
-            ${isQueued ? `<span style="color:var(--gold)">★ FILA</span>` : ''}
           </div>
           <div class="wc-tags">
             ${w.tags.length > 0
-              ? w.tags.map(t => `<span class="tag-chip">${t}</span>`).join('')
+              ? w.tags.map(t => `<span class="tag-chip ${w.reactions.some(r => t.includes(r.name)) ? 'react' : ''}">${t}</span>`).join('')
               : `<span style="font-size:0.65rem; color:var(--muted);">${w.desc}</span>`}
           </div>
         </button>
@@ -2706,11 +2515,23 @@
     }).join('');
 
     elWeaponsGrid.querySelectorAll('[data-wuid]').forEach(btn => {
+      const uid = btn.dataset.wuid;
+      btn.addEventListener('mouseenter', () => {
+        hoverWeaponUid = uid;
+        if (!animating) renderCombatStrip();
+      });
+      btn.addEventListener('mouseleave', () => {
+        hoverWeaponUid = null;
+        if (!animating) renderCombatStrip();
+      });
       btn.addEventListener('click', () => {
-        const res = E.queueWeapon(state, btn.dataset.wuid);
+        if (animating) return;
+        hoverWeaponUid = null;
+        const res = E.fireWeaponDirect(state, uid);
         if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
-        sfx.click();
-        renderAll(true);
+        playTimeline(state.timeline, () => {
+          if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') sfx.win();
+        });
       });
     });
   }
@@ -2719,7 +2540,33 @@
     elCombatLog.innerHTML = state.log.slice(0, 12).map(line => `<div>${line}</div>`).join('');
   }
 
-  // ==================== RENDER: QUIMERA + ORGANISMO 5×4 + SINAPSES SVG ====================
+  // ==================== RENDER: ORGANISMO 5×4 + DRAG-AND-DROP + REAÇÕES ====================
+  function computeHoverPreviewReactions() {
+    if (!held || !hoverCell) return [];
+    const check = E.canPlaceOnGrid(state.gridPieces, held.pieceId, hoverCell.x, hoverCell.y, held.rot, held.uid);
+    if (!check.ok) return [];
+    const sim = E.cloneState(state);
+    sim.recombinesLeft = 10;
+    const r = E.placePieceOnGrid(sim, held.uid, hoverCell.x, hoverCell.y, held.rot);
+    if (!r.ok) return [];
+    return E.computeGeneratedAttacks(sim).activeReactions;
+  }
+
+  function renderReactionsBar(activeReactions, previewReactions = []) {
+    const items = [];
+    const seen = new Set();
+    for (const r of activeReactions) {
+      seen.add(r.id);
+      items.push(`<div class="react-pill">✨ <strong>${r.icon} ${r.name}:</strong> ${r.desc}</div>`);
+    }
+    for (const pr of previewReactions) {
+      if (!seen.has(pr.id)) {
+        items.push(`<div class="react-pill preview">🔮 <strong>SOLTE P/ ATIVAR ${pr.icon} ${pr.name}!</strong> ${pr.desc}</div>`);
+      }
+    }
+    elReactionsStrip.innerHTML = items.join('');
+  }
+
   function updateGridGhostPreview() {
     const ghostCellSet = new Set();
     const ghostStarSet = new Set();
@@ -2735,9 +2582,8 @@
     elOrgGrid.querySelectorAll('.g-cell').forEach(cell => {
       const k = `${cell.dataset.gx},${cell.dataset.gy}`;
       cell.classList.remove('ghost-ok', 'ghost-bad');
-      const existingGhostStar = cell.querySelector('.star-ghost-badge');
-      if (existingGhostStar) existingGhostStar.remove();
-
+      const existing = cell.querySelector('.star-ghost-badge');
+      if (existing) existing.remove();
       if (ghostCellSet.has(k)) cell.classList.add(ghostOk ? 'ghost-ok' : 'ghost-bad');
       if (ghostStarSet.has(k)) {
         const sp = document.createElement('span');
@@ -2746,26 +2592,124 @@
         cell.appendChild(sp);
       }
     });
+
+    const { activeReactions } = E.computeGeneratedAttacks(state);
+    renderReactionsBar(activeReactions, computeHoverPreviewReactions());
   }
 
+  function updateDragFloater(clientX, clientY) {
+    if (!held || !dragState || !dragState.moved) {
+      elDragFloater.style.display = 'none';
+      return;
+    }
+    const def = E.PIECES[held.pieceId];
+    elDragFloater.style.display = 'flex';
+    elDragFloater.style.left = `${clientX}px`;
+    elDragFloater.style.top = `${clientY}px`;
+    elDragFloater.innerHTML = `${renderMiniShapeHTML(held.pieceId, held.rot)} <span>${def.icon} ${def.name}<br/><small style="color:var(--gold)">R / Botão Dir. gira</small></span>`;
+  }
+
+  function startPointerGrab(ev, pieceInfo) {
+    if (ev.button === 2) return; // Right click rotates
+    if (!E.canRecombine(state)) {
+      sfx.error();
+      flashMessage('Ajuste do turno já usado — ataque ou guarde para renovar!');
+      return;
+    }
+    held = { ...pieceInfo };
+    dragState = { startX: ev.clientX, startY: ev.clientY, lastX: ev.clientX, lastY: ev.clientY, moved: false, active: true };
+    sfx.click();
+    renderOrganismGrid();
+    renderReserve();
+  }
+
+  window.addEventListener('pointermove', ev => {
+    if (!dragState || !dragState.active || !held) return;
+    dragState.lastX = ev.clientX;
+    dragState.lastY = ev.clientY;
+    if (!dragState.moved && Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY) > 6) {
+      dragState.moved = true;
+    }
+    if (!dragState.moved) return;
+    updateDragFloater(ev.clientX, ev.clientY);
+
+    // Hit-test grid cell under cursor
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cell = el ? el.closest('.g-cell') : null;
+    if (cell) {
+      hoverCell = { x: Number(cell.dataset.gx), y: Number(cell.dataset.gy) };
+      elReserveDropzone.classList.remove('drop-active');
+      updateGridGhostPreview();
+    } else {
+      hoverCell = null;
+      updateGridGhostPreview();
+      const inRes = el && el.closest('#reserve-dropzone');
+      elReserveDropzone.classList.toggle('drop-active', !!(inRes && held.fromGrid));
+    }
+  });
+
+  window.addEventListener('pointerup', ev => {
+    if (!dragState || !dragState.active) return;
+    const wasDrag = dragState.moved;
+    dragState = null;
+    elDragFloater.style.display = 'none';
+    elReserveDropzone.classList.remove('drop-active');
+
+    if (!wasDrag || !held) return; // Simple click leaves piece held for click-to-place!
+
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cell = el ? el.closest('.g-cell') : null;
+    const dropTarget = cell
+      ? { x: Number(cell.dataset.gx), y: Number(cell.dataset.gy) }
+      : hoverCell;
+    if (dropTarget) {
+      const gx = dropTarget.x;
+      const gy = dropTarget.y;
+      const prevReactCount = E.computeGeneratedAttacks(state).activeReactions.length;
+      const res = E.placePieceOnGrid(state, held.uid, gx, gy, held.rot);
+      if (!res.ok) {
+        sfx.error();
+        flashMessage(res.reason);
+      } else {
+        const newCount = E.computeGeneratedAttacks(state).activeReactions.length;
+        if (newCount > prevReactCount) sfx.alchemy();
+        else sfx.graft();
+        held = null;
+        hoverCell = null;
+        renderAll();
+        return;
+      }
+    } else if (el && el.closest('#reserve-dropzone') && held.fromGrid) {
+      const res = E.movePieceToReserve(state, held.uid);
+      if (res.ok) { sfx.click(); held = null; hoverCell = null; renderAll(); return; }
+      sfx.error();
+      flashMessage(res.reason);
+    }
+    hoverCell = null;
+    renderOrganismGrid();
+    renderReserve();
+  });
+
   function renderOrganismGrid() {
-    const { weapons, activeStarLinks, activePartIds, activeModIds } = E.computeGeneratedAttacks(state);
+    const { weapons, activeStarLinks, activeReactions, activePartIds, activeModIds } = E.computeGeneratedAttacks(state);
     const linkedSet = new Set(activeStarLinks.map(l => `${l.x},${l.y}`));
 
-    // Atualiza Avatar Procedural da Quimera (Spore!)
-    elChimeraSvgWrap.innerHTML = renderChimeraSVG(activePartIds, activeModIds);
+    elChimeraSvgWrap.innerHTML = renderChimeraSVG(activePartIds, activeModIds, activeReactions);
     const maxLvl = weapons.length > 0 ? Math.max(...weapons.map(w => w.level)) : 1;
-    elChimeraTitle.textContent = `Quimera Nv.${maxLvl} · ${weapons.length} Órgão(s) · ${activeStarLinks.length} Sinapse(s) ★`;
-    elChimeraDesc.textContent = activeModIds.length > 0
-      ? `Mutações ativas: ${activeModIds.map(id => `${E.PIECES[id].icon} ${E.PIECES[id].name}`).join(' · ')}`
-      : 'Encaixe Variações com ★ apontando para um Órgão para mutar sua Quimera!';
+    elChimeraTitle.textContent = `Quimera Nv.${maxLvl} · ${weapons.length} Órgãos · ${activeStarLinks.length} Sinapses ★`;
+    elChimeraDesc.textContent = activeReactions.length > 0
+      ? `Super-Reações ativas: ${activeReactions.map(r => `${r.icon} ${r.name}`).join(' · ')}`
+      : 'Dica Alquímica: encoste ★ de 2 Variações diferentes (ex: 🪨 Osso ★ 🧲 Tendão = 🌀 SUPLEX)!';
 
-    // Desenha conduítes sinápticos SVG brilhando entre Variações e Órgãos!
+    renderReactionsBar(activeReactions, computeHoverPreviewReactions());
+
     const toSvgX = gx => gx * 100 + 50;
     const toSvgY = gy => gy * 100 + 50;
     elSynapseSvg.innerHTML = activeStarLinks.map(l => `
-      <line class="synapse-line" x1="${toSvgX(l.fromX)}" y1="${toSvgY(l.fromY)}" x2="${toSvgX(l.x)}" y2="${toSvgY(l.y)}" stroke="${l.color || '#facc15'}" />
-      <circle cx="${toSvgX(l.x)}" cy="${toSvgY(l.y)}" r="6" fill="#facc15" opacity="0.9"/>
+      <line class="synapse-line ${l.kind === 'REACTION_LINK' ? 'reaction' : ''}"
+            x1="${toSvgX(l.fromX)}" y1="${toSvgY(l.fromY)}" x2="${toSvgX(l.x)}" y2="${toSvgY(l.y)}"
+            stroke="${l.color || '#facc15'}" />
+      <circle cx="${toSvgX(l.x)}" cy="${toSvgY(l.y)}" r="${l.kind === 'REACTION_LINK' ? 7 : 5.5}" fill="${l.kind === 'REACTION_LINK' ? '#c084fc' : '#facc15'}" opacity="0.95"/>
     `).join('');
 
     const cellMap = new Map();
@@ -2785,12 +2729,12 @@
     if (held) {
       const def = E.PIECES[held.pieceId];
       elHoldingBar.innerHTML = `
-        <span>🖐️ Segurando <strong>${def.icon} ${def.name}</strong> (${def.shapeLabel}) — Clique na grade ou aperte <strong>R</strong> para girar!</span>
+        <span>🖐️ <strong>${def.icon} ${def.name}</strong> (${def.shapeLabel}) — Arraste ou clique na grade! Aperte <strong>R</strong> / Botão Direito para girar!</span>
         ${renderMiniShapeHTML(held.pieceId, held.rot)}
       `;
     } else {
       elHoldingBar.innerHTML = `
-        <span>👆 Clique em qualquer peça da Grade ou Bandeja para recombinar ao vivo. Alinhe as estrelas <strong>★</strong> nos Órgãos!</span>
+        <span>🖐️ <strong>Arraste</strong> qualquer peça da Bandeja ou da Grade 5×4 para recombinar ao vivo!</span>
       `;
     }
 
@@ -2807,7 +2751,6 @@
         const cls = ['g-cell'];
         if (def) {
           cls.push(def.kind === 'ORGAN' ? 'organ' : 'variation');
-          // Fusão visual de bordas entre células da mesma peça!
           if (cellMap.get(`${x + 1},${y}`)?.uid === placed.uid) cls.push('join-r');
           if (cellMap.get(`${x - 1},${y}`)?.uid === placed.uid) cls.push('join-l');
           if (cellMap.get(`${x},${y + 1}`)?.uid === placed.uid) cls.push('join-b');
@@ -2820,8 +2763,8 @@
         let inner = def
           ? `<div class="g-icon">${def.icon}</div><div class="g-lbl">${def.name}</div>`
           : `<div style="font-size:0.58rem; color:#2b473a;">${x + 1},${y + 1}</div>`;
-        if (isLinked) inner += `<span class="star-badge" title="Sinapse conectada!">★</span>`;
-        else if (isProjected) inner += `<span class="star-badge" style="opacity:0.6;" title="Alcance ★">☆</span>`;
+        if (isLinked) inner += `<span class="star-badge">★</span>`;
+        else if (isProjected) inner += `<span class="star-badge" style="opacity:0.6;">☆</span>`;
 
         html += `<div class="${cls.join(' ')}" data-gx="${x}" data-gy="${y}">${inner}</div>`;
       }
@@ -2832,8 +2775,18 @@
       const gx = Number(cell.dataset.gx);
       const gy = Number(cell.dataset.gy);
 
+      cell.addEventListener('pointerdown', ev => {
+        const clickedPiece = cellMap.get(`${gx},${gy}`);
+        if (clickedPiece && (!held || held.uid === clickedPiece.uid)) {
+          startPointerGrab(ev, { uid: clickedPiece.uid, pieceId: clickedPiece.pieceId, rot: clickedPiece.rot, fromGrid: true });
+        }
+      });
+
       cell.addEventListener('mouseenter', () => {
-        if (held) { hoverCell = { x: gx, y: gy }; updateGridGhostPreview(); }
+        if (held && (!dragState || !dragState.moved)) {
+          hoverCell = { x: gx, y: gy };
+          updateGridGhostPreview();
+        }
       });
 
       cell.addEventListener('contextmenu', ev => {
@@ -2843,22 +2796,8 @@
 
       cell.addEventListener('click', () => {
         const clickedPiece = cellMap.get(`${gx},${gy}`);
-        if (!held) {
-          if (clickedPiece) {
-            if (!E.canRecombine(state)) {
-              sfx.error();
-              flashMessage('Sem ajustes restantes neste turno (renova no próximo turno!).');
-              return;
-            }
-            held = { uid: clickedPiece.uid, pieceId: clickedPiece.pieceId, rot: clickedPiece.rot, fromGrid: true };
-            hoverCell = { x: clickedPiece.x, y: clickedPiece.y };
-            sfx.click();
-            renderOrganismGrid();
-            renderReserve();
-          }
-          return;
-        }
-
+        if (!held) return;
+        const prevReactCount = E.computeGeneratedAttacks(state).activeReactions.length;
         const res = E.placePieceOnGrid(state, held.uid, gx, gy, held.rot);
         if (!res.ok) {
           if (clickedPiece && clickedPiece.uid !== held.uid) {
@@ -2873,10 +2812,14 @@
           flashMessage(res.reason);
           return;
         }
-        held = null;
-        hoverCell = null;
-        sfx.graft();
-        renderAll(false);
+        const newCount = E.computeGeneratedAttacks(state).activeReactions.length;
+        if (newCount > prevReactCount) sfx.alchemy();
+        else if (!res.noop) sfx.graft();
+        if (!res.noop) {
+          held = null;
+          hoverCell = null;
+          renderAll();
+        }
       });
     });
 
@@ -2886,7 +2829,7 @@
   function renderReserve() {
     elReserveCount.textContent = `${state.reservePieces.length} peça(s)`;
     if (state.reservePieces.length === 0) {
-      elReserveGrid.innerHTML = `<div style="font-size:0.74rem; color:var(--muted); grid-column:1/-1;">Bandeja vazia. Vença ondas ou ✂️ arranque genes expostos dos inimigos para coletar mais peças!</div>`;
+      elReserveGrid.innerHTML = `<div style="font-size:0.73rem; color:var(--muted); grid-column:1/-1;">Bandeja vazia. Vença ondas ou ✂️ arranque genes expostos dos inimigos!</div>`;
       return;
     }
 
@@ -2906,17 +2849,11 @@
     }).join('');
 
     elReserveGrid.querySelectorAll('[data-ruid]').forEach(card => {
-      card.addEventListener('click', () => {
-        const uid = card.dataset.ruid;
+      const uid = card.dataset.ruid;
+      card.addEventListener('pointerdown', ev => {
         const p = state.reservePieces.find(x => x.uid === uid);
         if (!p) return;
-        if (!E.canRecombine(state)) { sfx.error(); flashMessage('Sem ajustes restantes neste turno.'); return; }
-        if (held && held.uid === uid) { rotateHeld(); return; }
-        held = { uid: p.uid, pieceId: p.pieceId, rot: p.rot, fromGrid: false };
-        hoverCell = null;
-        sfx.click();
-        renderOrganismGrid();
-        renderReserve();
+        startPointerGrab(ev, { uid: p.uid, pieceId: p.pieceId, rot: held && held.uid === uid ? held.rot : p.rot, fromGrid: false });
       });
     });
   }
@@ -2928,45 +2865,45 @@
     sfx.rotate();
     renderOrganismGrid();
     renderReserve();
+    if (dragState && dragState.moved) {
+      updateDragFloater(dragState.lastX, dragState.lastY);
+    }
   }
 
-  function doMove(delta) {
-    const res = E.movePlayer(state, delta);
+  function doFreeMove(delta) {
+    if (animating) return;
+    const res = E.movePlayerFree(state, delta);
     if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
-    if (res.swapped) sfx.swap();
-    else sfx.step();
-    if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') sfx.win();
-    renderAll(true);
+    playTimeline(state.timeline);
   }
 
   function restartGame() {
     state = E.createInitialState();
     held = null;
     hoverCell = null;
-    previewFire = false;
+    dragState = null;
+    hoverWeaponUid = null;
+    animating = false;
     sfx.click();
-    renderAll(false);
+    renderAll();
   }
 
   // ==================== LISTENERS ====================
-  btnLeft.addEventListener('click', () => doMove(-1));
-  btnRight.addEventListener('click', () => doMove(1));
+  btnLeft.addEventListener('click', () => doFreeMove(-1));
+  btnRight.addEventListener('click', () => doFreeMove(1));
   btnFlip.addEventListener('click', () => {
-    const res = E.turnPlayer(state);
-    if (res.ok) { sfx.step(); renderAll(true); }
+    if (animating) return;
+    const res = E.flipPlayerFree(state);
+    if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+    playTimeline(state.timeline);
   });
   btnWait.addEventListener('click', () => {
-    const res = E.waitPlayer(state);
-    if (res.ok) { sfx.click(); renderAll(true); }
-  });
-  btnFire.addEventListener('mouseenter', () => { previewFire = true; renderCombatStrip(); });
-  btnFire.addEventListener('mouseleave', () => { previewFire = false; renderCombatStrip(); });
-  btnFire.addEventListener('click', () => {
-    previewFire = false;
-    const res = E.executeQueue(state);
-    if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
-    if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') sfx.win();
-    renderAll(true);
+    if (animating) return;
+    const res = E.waitGuardTurn(state);
+    if (!res.ok) { sfx.error(); return; }
+    playTimeline(state.timeline, () => {
+      if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') sfx.win();
+    });
   });
 
   btnRotate.addEventListener('click', rotateHeld);
@@ -2974,16 +2911,10 @@
     if (!held || !held.fromGrid) return;
     const res = E.movePieceToReserve(state, held.uid);
     if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
-    held = null;
-    hoverCell = null;
-    sfx.click();
-    renderAll(false);
+    held = null; hoverCell = null; sfx.click(); renderAll();
   });
   btnCancelHold.addEventListener('click', () => {
-    held = null;
-    hoverCell = null;
-    renderOrganismGrid();
-    renderReserve();
+    held = null; hoverCell = null; renderOrganismGrid(); renderReserve();
   });
 
   btnSound.addEventListener('click', () => {
@@ -2992,31 +2923,34 @@
   });
   btnRestart.addEventListener('click', restartGame);
 
+  window.addEventListener('contextmenu', ev => {
+    if (held && dragState && dragState.moved) {
+      ev.preventDefault();
+      rotateHeld();
+    }
+  });
+
   window.addEventListener('keydown', ev => {
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
     const k = ev.key.toLowerCase();
     if (k === 'r' && held) { ev.preventDefault(); rotateHeld(); }
-    else if (k === 'escape' && held) { held = null; hoverCell = null; renderOrganismGrid(); renderReserve(); }
-    else if ((k === 'a' || ev.key === 'ArrowLeft') && !btnLeft.disabled) { ev.preventDefault(); doMove(-1); }
-    else if ((k === 'd' || ev.key === 'ArrowRight') && !btnRight.disabled) { ev.preventDefault(); doMove(1); }
+    else if (k === 'escape' && held) { held = null; hoverCell = null; dragState = null; elDragFloater.style.display = 'none'; renderOrganismGrid(); renderReserve(); }
+    else if ((k === 'a' || ev.key === 'ArrowLeft') && !btnLeft.disabled) { ev.preventDefault(); doFreeMove(-1); }
+    else if ((k === 'd' || ev.key === 'ArrowRight') && !btnRight.disabled) { ev.preventDefault(); doFreeMove(1); }
     else if (k === 'f' && !btnFlip.disabled) { ev.preventDefault(); btnFlip.click(); }
     else if (k === 'w' && !btnWait.disabled) { ev.preventDefault(); btnWait.click(); }
-    else if ((k === ' ' || ev.key === 'Enter') && !btnFire.disabled) { ev.preventDefault(); btnFire.click(); }
   });
 
-  function renderAll(animateEvents = false) {
+  function renderAll() {
     renderTopHud();
     renderCombatStrip();
-    renderQueueAndWeapons();
+    renderWeapons();
     renderCombatLog();
     renderOrganismGrid();
     renderReserve();
-    if (animateEvents && state.lastEvents && state.lastEvents.length > 0) {
-      playKineticEvents(state.lastEvents);
-    }
   }
 
-  renderAll(false);
+  renderAll();
 })();
 
 </script>
