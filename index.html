@@ -620,6 +620,41 @@
     .ms-cell.fill-organ { background: var(--orange); }
     .ms-cell.fill-var { background: var(--purple); }
     .ms-cell.star { background: rgba(250, 204, 21, 0.22); border: 1px solid var(--gold); color: var(--gold); font-weight: 900; }
+
+    /* PILOTO v1.0: ONBOARDING & DEBRIEF */
+    .tutorial-bar {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(163, 230, 53, 0.14));
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.77rem;
+    }
+    .tut-focus {
+      outline: 2.5px solid var(--gold) !important;
+      outline-offset: -2px;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55) !important;
+    }
+    .debrief-box {
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+    .debrief-box label { display: flex; flex-direction: column; gap: 3px; font-weight: 700; color: #d5ede3; }
+    .debrief-box select, .debrief-box input {
+      background: #08120e; color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 7px; padding: 5px 7px; font-size: 0.75rem; font-family: inherit;
+    }
   </style>
 </head>
 <body>
@@ -638,6 +673,7 @@
       <span class="pill shield" id="hud-shield">🛡️ 0</span>
       <span class="pill boss" id="hud-boss">👑 Chefe: Base</span>
       <button class="btn" id="btn-sound">🔊 Som</button>
+      <button class="btn cyan" id="btn-pilot-export" title="Baixar Telemetria JSON da Sessão">📊 JSON Piloto</button>
       <button class="btn" id="btn-restart">🔄 Nova Run</button>
       <a class="btn gold" href="./regras.html">📖 Bíblia &amp; Regras</a>
     </div>
@@ -651,6 +687,7 @@
         <span style="font-size:0.74rem; color:var(--muted);" id="turn-label">Turno 1</span>
       </div>
 
+      <div id="tutorial-slot"></div>
       <div id="wave-banner-slot"></div>
       <div class="hint-bar" id="wave-hint"></div>
 
@@ -667,11 +704,12 @@
         <div class="strip-grid" id="combat-strip"></div>
       </div>
 
-      <!-- CONTROLES DE PASSO GRÁTIS + GUARDA -->
+      <!-- CONTROLES DE PASSO GRÁTIS + DESFAZER + GUARDA -->
       <div class="controls-row">
         <button class="btn" id="btn-left" title="Atalho: A ou ←">⬅ Passo</button>
         <button class="btn" id="btn-flip" title="Atalho: F">🔄 Virar 180°</button>
         <button class="btn" id="btn-right" title="Atalho: D ou →">Passo ➡</button>
+        <button class="btn" id="btn-undo-move" title="Desfazer Passo Grátis antes de atacar (Z)" disabled>↩️ Desfazer</button>
         <button class="btn" id="btn-wait" title="Atalho: W">🛡️ Guarda (+3 Escudo, -1 CD)</button>
       </div>
 
@@ -1277,6 +1315,7 @@
     state.weaponCds = {};
     state.pendingDraft = null;
     state.acidTiles = [...wave.acidTiles];
+    state.lastMoveBackup = null;
     state.enemies = wave.enemies.map(e => ({
       ...e, poison: 0, exposed: false, disarmed: false, leavesAcid: false, corrosiveBomb: false, deadFinalized: false,
     }));
@@ -1301,6 +1340,7 @@
       movesLeft: 1,
       attacksLeft: 1,
       recombinesLeft: 1,
+      lastMoveBackup: null,
       gridPieces: [],
       reservePieces: [],
       bossMutations: [],
@@ -1603,7 +1643,30 @@
     return { ok: true, uid: newUid, pieceId: enemy.lootPieceId };
   }
 
-  // ==================== MOVIMENTO GRÁTIS ====================
+  // ==================== MOVIMENTO GRÁTIS + DESFAZER ====================
+  function saveMoveBackup(state) {
+    state.lastMoveBackup = {
+      player: { ...state.player },
+      movesLeft: state.movesLeft,
+      acidTiles: [...state.acidTiles],
+      enemies: state.enemies.map(e => ({ ...e })),
+    };
+  }
+
+  function undoLastFreeMove(state) {
+    if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
+    if (!state.lastMoveBackup) return { ok: false, reason: 'Nenhum passo grátis para desfazer neste turno.' };
+    const b = state.lastMoveBackup;
+    state.player = { ...b.player };
+    state.movesLeft = b.movesLeft;
+    state.acidTiles = [...b.acidTiles];
+    state.enemies = b.enemies.map(e => ({ ...e }));
+    state.lastMoveBackup = null;
+    state.timeline = [];
+    state.log.unshift('↩️ Passo grátis desfeito.');
+    return { ok: true };
+  }
+
   function movePlayerFree(state, delta) {
     if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
     if (state.movesLeft <= 0) return { ok: false, reason: 'Passo grátis já usado neste turno — clique numa Arma para atacar!' };
@@ -1614,6 +1677,7 @@
     const adjEnemy = enemyAt(state, target);
     if (adjEnemy) {
       if (state.player.swapCd > 0) return { ok: false, reason: `⚡ Troca Rápida em recarga (${state.player.swapCd}t).` };
+      saveMoveBackup(state);
       const oldP = state.player.pos;
       state.player.pos = adjEnemy.pos;
       adjEnemy.pos = oldP;
@@ -1627,6 +1691,7 @@
       return { ok: true, swapped: true };
     }
 
+    saveMoveBackup(state);
     const oldP = state.player.pos;
     state.player.pos = target;
     state.player.dir = delta > 0 ? 1 : -1;
@@ -1639,6 +1704,7 @@
   function flipPlayerFree(state) {
     if (state.phase !== 'COMBAT') return { ok: false, reason: 'Fora de combate.' };
     if (state.movesLeft <= 0) return { ok: false, reason: 'Passo/Giro grátis já usado neste turno.' };
+    saveMoveBackup(state);
     state.timeline = [];
     state.player.dir *= -1;
     state.movesLeft -= 1;
@@ -1757,6 +1823,7 @@
     if (w.cd > 0) return { ok: false, reason: `Em recarga (${w.cd}t).` };
 
     state.timeline = [];
+    state.lastMoveBackup = null;
     const aliveBefore = state.enemies.filter(e => e.hp > 0).length;
     const p = state.player;
 
@@ -1984,6 +2051,7 @@
       return;
     }
 
+    state.lastMoveBackup = null;
     state.turn += 1;
     state.player.shield = 0;
     state.movesLeft = 1;
@@ -2061,8 +2129,124 @@
     getPieceGeometry, getPlacedCells, canPlaceOnGrid, computeGeneratedAttacks,
     createInitialState, cloneState, canRecombine, placePieceOnGrid, movePieceToReserve,
     chooseDraftLoot, getEnemyThreatTiles, extractExposedGene,
-    movePlayerFree, flipPlayerFree, fireWeaponDirect, waitGuardTurn,
+    movePlayerFree, flipPlayerFree, undoLastFreeMove, fireWeaponDirect, waitGuardTurn,
     startNextWave, enterEndlessMode, previewWeapon,
+  };
+});
+
+</script>
+  <script>
+/* O Enxerto v8.5 · Telemetria Fechada do Piloto Humano (11 eventos, sem PII) */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.EnxertoV8Telemetry = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const ALLOWED_EVENTS = new Set([
+    'run_started',
+    'tutorial_step',
+    'grid_recombine',
+    'reaction_ignited',
+    'free_move',
+    'weapon_fired',
+    'gene_extracted',
+    'draft_chosen',
+    'wave_cleared',
+    'run_ended',
+    'post_run_feedback',
+  ]);
+
+  function createSession(meta = {}) {
+    const startMs = Date.now();
+    let seq = 0;
+    const discoveredReactions = new Set();
+
+    const session = {
+      schemaVersion: '8.5-pilot-1.0',
+      participantCode: (meta.participantCode || 'ANON').trim() || 'ANON',
+      runId: meta.runId || `run_${startMs}`,
+      startedAt: new Date(startMs).toISOString(),
+      viewport: meta.viewport || 'unknown',
+      deviceType: meta.deviceType || 'unknown',
+      events: [],
+      feedback: null,
+    };
+
+    function record(eventName, payload = {}) {
+      if (!ALLOWED_EVENTS.has(eventName)) {
+        throw new Error(`Evento de telemetria inválido (v8.5): ${eventName}`);
+      }
+      seq += 1;
+      const now = Date.now();
+      const entry = {
+        seq,
+        tMs: now - startMs,
+        event: eventName,
+        ...payload,
+      };
+      if (eventName === 'reaction_ignited' && payload.reactionId) {
+        entry.isFirstTime = !discoveredReactions.has(payload.reactionId);
+        discoveredReactions.add(payload.reactionId);
+      }
+      session.events.push(entry);
+      if (eventName === 'post_run_feedback') {
+        session.feedback = { ...payload };
+      }
+      return entry;
+    }
+
+    function summarize() {
+      const recombinesCombat = session.events.filter(e => e.event === 'grid_recombine' && e.phase === 'COMBAT').length;
+      const recombinesBetween = session.events.filter(e => e.event === 'grid_recombine' && e.phase === 'WAVE_CLEAR').length;
+      const weapons = session.events.filter(e => e.event === 'weapon_fired');
+      const comboKills = weapons.filter(e => e.extraTurn).length;
+      const corpseLaunches = weapons.filter(e => e.corpseLaunchHitAlly).length;
+      const extractions = session.events.filter(e => e.event === 'gene_extracted').length;
+      const endEvt = [...session.events].reverse().find(e => e.event === 'run_ended') || null;
+
+      return {
+        participantCode: session.participantCode,
+        runId: session.runId,
+        totalEvents: session.events.length,
+        durationSec: endEvt ? endEvt.durationSec : Math.round((Date.now() - startMs) / 1000),
+        maxWave: endEvt ? endEvt.maxWave : 1,
+        outcome: endEvt ? endEvt.outcome : 'IN_PROGRESS',
+        enteredEndless: endEvt ? !!endEvt.enteredEndless : false,
+        superReactionsDiscovered: Array.from(discoveredReactions),
+        recombinesCombat,
+        recombinesBetween,
+        weaponsFired: weapons.length,
+        comboKills,
+        corpseLaunches,
+        genesExtracted: extractions,
+        feedback: session.feedback,
+      };
+    }
+
+    function toJSON() {
+      return JSON.stringify({
+        ...session,
+        summary: summarize(),
+      }, null, 2);
+    }
+
+    return {
+      ALLOWED_EVENTS,
+      session,
+      record,
+      summarize,
+      toJSON,
+      hasDiscoveredReaction: id => discoveredReactions.has(id),
+    };
+  }
+
+  return {
+    ALLOWED_EVENTS,
+    createSession,
   };
 });
 
@@ -2073,6 +2257,7 @@
   'use strict';
 
   const E = window.EnxertoV8;
+  const T = window.EnxertoV8Telemetry;
   if (!E) throw new Error('EnxertoV8 engine não carregado.');
 
   let state = E.createInitialState();
@@ -2085,6 +2270,56 @@
   let dragState = null; // { startX, startY, moved, active } | null
   let hoverWeaponUid = null;
   let animating = false;
+
+  // Piloto v1.0: Onboarding 3 passos (Onda 1) + Telemetria Fechada
+  let tutorialStep = 1; // 1 = Encaixar Tendão, 2 = Passo Grátis, 3 = Disparar Corpse-Launch, 0 = Concluído/Pulado
+  let runEndRecorded = false;
+  let pilotSession = null;
+
+  function createPilotSession(skipped = false) {
+    if (!T) return null;
+    const w = window.innerWidth || 0;
+    const h = window.innerHeight || 0;
+    const sess = T.createSession({
+      viewport: `${w}x${h}`,
+      deviceType: w <= 680 ? 'mobile' : 'desktop',
+    });
+    sess.record('run_started', { runId: sess.session.runId, viewport: `${w}x${h}`, tutorialSkipped: skipped });
+    return sess;
+  }
+
+  function recordEvent(name, payload = {}) {
+    if (pilotSession) pilotSession.record(name, payload);
+  }
+
+  function recordReactionsIgnited(reactions) {
+    if (!pilotSession || !reactions) return;
+    for (const r of reactions) {
+      if (!pilotSession.hasDiscoveredReaction(r.id)) {
+        pilotSession.record('reaction_ignited', {
+          wave: state.waveNumber,
+          turn: state.turn,
+          reactionId: r.id,
+        });
+      }
+    }
+  }
+
+  function downloadTelemetryJson() {
+    if (!pilotSession) return;
+    const json = pilotSession.toJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `O_Enxerto_v8_5_${pilotSession.session.runId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  pilotSession = createPilotSession(false);
 
   // ==================== WEB AUDIO SFX ====================
   function playTone(freq, dur, type = 'triangle', vol = 0.08, endFreq = null) {
@@ -2136,6 +2371,7 @@
   const elBudInv = document.getElementById('bud-inv');
   const elWaveTitle = document.getElementById('wave-title');
   const elTurnLabel = document.getElementById('turn-label');
+  const elTutorialSlot = document.getElementById('tutorial-slot');
   const elWaveBanner = document.getElementById('wave-banner-slot');
   const elWaveHint = document.getElementById('wave-hint');
   const elStripStage = document.getElementById('strip-stage');
@@ -2158,11 +2394,13 @@
   const btnLeft = document.getElementById('btn-left');
   const btnFlip = document.getElementById('btn-flip');
   const btnRight = document.getElementById('btn-right');
+  const btnUndoMove = document.getElementById('btn-undo-move');
   const btnWait = document.getElementById('btn-wait');
   const btnRotate = document.getElementById('btn-rotate');
   const btnToReserve = document.getElementById('btn-to-reserve');
   const btnCancelHold = document.getElementById('btn-cancel-hold');
   const btnSound = document.getElementById('btn-sound');
+  const btnPilotExport = document.getElementById('btn-pilot-export');
   const btnRestart = document.getElementById('btn-restart');
 
   // ==================== RECORDE PERSISTENTE (MODO INFINITO) ====================
@@ -2463,6 +2701,75 @@
     renderCombatLog();
   }
 
+  function renderTutorialBar() {
+    if (!elTutorialSlot) return;
+    if (tutorialStep === 0 || state.waveNumber !== 1 || state.phase !== 'COMBAT') {
+      elTutorialSlot.innerHTML = '';
+      return;
+    }
+    const msgs = {
+      1: '<strong>Passo 1/3 (Super-Reação):</strong> Arraste o <strong>🧲 Tendão</strong> da Bandeja para a casa <strong>(2,2)</strong> e aperte <strong>R</strong> (ou ↻ Girar) para ligar <strong>🌀 SUPLEX QUIMÉRICO</strong>!',
+      2: '<strong>Passo 2/3 (Passo Grátis):</strong> Agora clique na <strong>casa 4</strong> (ou <strong>Passo ➡</strong>) para encostar no 💣 Esporo — sem gastar seu turno!',
+      3: '<strong>Passo 3/3 (Corpse-Launch):</strong> Clique em <strong>🦷 Mandíbula 🌀 SUPLEX</strong> para arremessar a bomba por cima de você antes dela explodir!',
+    };
+    elTutorialSlot.innerHTML = `
+      <div class="tutorial-bar">
+        <span>🎓 ${msgs[tutorialStep]}</span>
+        <button class="btn" id="btn-skip-tut" style="padding:4px 8px; font-size:0.7rem;">Pular Tutorial</button>
+      </div>
+    `;
+    document.getElementById('btn-skip-tut').addEventListener('click', () => {
+      tutorialStep = 0;
+      recordEvent('tutorial_step', { step: 0, skipped: true });
+      renderAll();
+    });
+  }
+
+  function renderDebriefBox() {
+    const saved = pilotSession && pilotSession.session.feedback ? pilotSession.session.feedback : {};
+    return `
+      <div class="debrief-box">
+        <label>Diversão (1–5):
+          <select id="db-fun">
+            <option value="5" ${saved.funScore === 5 ? 'selected' : ''}>5 · Muito viciante!</option>
+            <option value="4" ${saved.funScore === 4 || !saved.funScore ? 'selected' : ''}>4 · Bem divertido</option>
+            <option value="3" ${saved.funScore === 3 ? 'selected' : ''}>3 · Interessante</option>
+            <option value="2" ${saved.funScore === 2 ? 'selected' : ''}>2 · Travado</option>
+            <option value="1" ${saved.funScore === 1 ? 'selected' : ''}>1 · Frustrante</option>
+          </select>
+        </label>
+        <label>Clareza (1–5):
+          <select id="db-clarity">
+            <option value="5" ${saved.clarityScore === 5 || !saved.clarityScore ? 'selected' : ''}>5 · Tudo claro na hora</option>
+            <option value="4" ${saved.clarityScore === 4 ? 'selected' : ''}>4 · Fácil de pegar</option>
+            <option value="3" ${saved.clarityScore === 3 ? 'selected' : ''}>3 · Alguma dúvida</option>
+            <option value="2" ${saved.clarityScore === 2 ? 'selected' : ''}>2 · Confuso</option>
+            <option value="1" ${saved.clarityScore === 1 ? 'selected' : ''}>1 · Perdido</option>
+          </select>
+        </label>
+        <label>Momento "Uau" (opcional):
+          <input id="db-moment" type="text" placeholder="Ex: joguei o esporo no escorpião!" value="${saved.bestMomentText || ''}" />
+        </label>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn cyan" id="btn-save-debrief" style="width:100%;">📥 Salvar &amp; Baixar JSON Piloto</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireDebriefBox() {
+    const btn = document.getElementById('btn-save-debrief');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const funScore = Number(document.getElementById('db-fun').value);
+      const clarityScore = Number(document.getElementById('db-clarity').value);
+      const bestMomentText = (document.getElementById('db-moment').value || '').trim();
+      recordEvent('post_run_feedback', { funScore, clarityScore, bestMomentText, wantPlayAgain: funScore >= 4 });
+      downloadTelemetryJson();
+      btn.textContent = '✅ JSON Salvo!';
+    });
+  }
+
   // ==================== RENDER: HUD & BUDGET ====================
   function renderTopHud() {
     const waveNum = state.waveNumber || (state.waveIndex + 1);
@@ -2491,6 +2798,7 @@
     elWaveTitle.textContent = `⚔️ ${state.waveName}`;
     elTurnLabel.textContent = `Turno ${state.turn}`;
     elWaveHint.textContent = `💡 ${state.waveHint}`;
+    renderTutorialBar();
 
     if (state.phase === 'WAVE_CLEAR') {
       if (state.pendingDraft && state.pendingDraft.length > 0) {
@@ -2523,8 +2831,16 @@
         `;
         elWaveBanner.querySelectorAll('[data-draft]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const res = E.chooseDraftLoot(state, btn.dataset.draft);
+            const options = [...(state.pendingDraft || [])];
+            const chosen = btn.dataset.draft;
+            const res = E.chooseDraftLoot(state, chosen);
             if (!res.ok) { sfx.error(); return; }
+            recordEvent('draft_chosen', {
+              wave: waveNum,
+              options,
+              chosen,
+              bossAbsorbed: waveNum < 4 ? (options.find(x => x !== chosen) || null) : null,
+            });
             sfx.graft();
             renderAll();
           });
@@ -2549,36 +2865,57 @@
         });
       }
     } else if (state.phase === 'VICTORY') {
+      if (!runEndRecorded) {
+        runEndRecorded = true;
+        recordEvent('run_ended', { outcome: 'VICTORY', maxWave: waveNum, enteredEndless: false });
+      }
       elWaveBanner.innerHTML = `
-        <div class="wave-banner" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <div style="font-weight:900; color:#fde047; font-size:1.02rem;">🏆 VITÓRIA SUPREMA! A Quimera Soberana foi pulverizada!</div>
-            <div style="font-size:0.79rem;">Sua Quimera foi curada (${state.player.hp}/${state.player.maxHp} PV). Quer testar sua build no <strong>♾️ Modo Infinito (Onda 5+)</strong>?</div>
+        <div class="wave-banner">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="font-weight:900; color:#fde047; font-size:1.02rem;">🏆 VITÓRIA SUPREMA! A Quimera Soberana foi pulverizada!</div>
+              <div style="font-size:0.79rem;">Sua Quimera foi curada (${state.player.hp}/${state.player.maxHp} PV). Quer testar sua build no <strong>♾️ Modo Infinito (Onda 5+)</strong>?</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn primary" id="btn-endless">♾️ Continuar no Modo Infinito (Onda 5+)</button>
+              <button class="btn" id="btn-play-again">🔄 Nova Run</button>
+            </div>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn primary" id="btn-endless">♾️ Continuar no Modo Infinito (Onda 5+)</button>
-            <button class="btn" id="btn-play-again">🔄 Nova Run</button>
-          </div>
+          ${renderDebriefBox()}
         </div>
       `;
       document.getElementById('btn-endless').addEventListener('click', () => {
         const res = E.enterEndlessMode(state);
         if (!res.ok) { sfx.error(); return; }
+        runEndRecorded = false;
         sfx.alchemy();
         renderAll();
       });
       document.getElementById('btn-play-again').addEventListener('click', restartGame);
+      wireDebriefBox();
     } else if (state.phase === 'DEFEAT') {
+      if (!runEndRecorded) {
+        runEndRecorded = true;
+        recordEvent('run_ended', {
+          outcome: state.endlessMode ? 'ENDLESS_DEFEAT' : 'DEFEAT',
+          maxWave: waveNum,
+          enteredEndless: !!state.endlessMode,
+        });
+      }
       elWaveBanner.innerHTML = `
-        <div class="wave-banner" style="border-color:var(--danger); background:rgba(251,113,133,0.14); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <div style="font-weight:900; color:#fecdd3; font-size:1.02rem;">💀 ORGANISMO ABATIDO NA ONDA ${waveNum} (🏆 Recorde: Onda ${bestWave})</div>
-            <div style="font-size:0.78rem;">Use seu Passo Grátis para fugir das miras ⚠️, arremesse bombas com Empurrão/Suplex e funda Super-Reações no 5×4!</div>
+        <div class="wave-banner" style="border-color:var(--danger); background:rgba(251,113,133,0.14);">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="font-weight:900; color:#fecdd3; font-size:1.02rem;">💀 ORGANISMO ABATIDO NA ONDA ${waveNum} (🏆 Recorde: Onda ${bestWave})</div>
+              <div style="font-size:0.78rem;">Use seu Passo Grátis para fugir das miras ⚠️, arremesse bombas com Empurrão/Suplex e funda Super-Reações no 5×4!</div>
+            </div>
+            <button class="btn primary" id="btn-retry">🔄 Tentar Novamente</button>
           </div>
-          <button class="btn primary" id="btn-retry">🔄 Tentar Novamente</button>
+          ${renderDebriefBox()}
         </div>
       `;
       document.getElementById('btn-retry').addEventListener('click', restartGame);
+      wireDebriefBox();
     } else {
       elWaveBanner.innerHTML = '';
     }
@@ -2636,6 +2973,8 @@
       if (previewChangedPos.has(i)) cls.push('preview-hit');
       if (isAdjEmpty) cls.push('clickable-step');
       if (isAdjSwap) cls.push('clickable-swap');
+
+      if (tutorialStep === 2 && i === 3 && isAdjEmpty) cls.push('tut-focus');
 
       const topLeft = `<span>${i + 1}${isAcid ? ' 🧪' : ''}</span>`;
       const topRight = threatDmg > 0 ? `<span class="intent-tag">⚠️${threatDmg}</span>` : `<span></span>`;
@@ -2720,8 +3059,15 @@
         btn.addEventListener('click', ev => {
           ev.stopPropagation();
           if (animating) return;
+          const enemyRef = state.enemies.find(e => e.id === btn.dataset.extract);
           const res = E.extractExposedGene(state, btn.dataset.extract);
           if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+          recordEvent('gene_extracted', {
+            wave: state.waveNumber,
+            turn: state.turn,
+            enemySprite: enemyRef ? enemyRef.sprite : null,
+            lootPieceId: res.pieceId,
+          });
           sfx.graft();
           playTimeline(state.timeline);
         });
@@ -2742,6 +3088,7 @@
     btnLeft.className = leftEnemy && state.player.swapCd === 0 && canMove ? 'btn cyan' : 'btn';
     btnRight.className = rightEnemy && state.player.swapCd === 0 && canMove ? 'btn cyan' : 'btn';
     btnFlip.disabled = !canMove;
+    if (btnUndoMove) btnUndoMove.disabled = !(inCombat && state.lastMoveBackup);
     btnWait.disabled = !inCombat;
   }
 
@@ -2755,6 +3102,7 @@
       const cls = ['weapon-card'];
       if (w.reactions.length > 0) cls.push('reaction');
       else if (w.mods.length > 0) cls.push('mutated');
+      if (tutorialStep === 3 && w.pieceId === 'MANDIBULA' && canFire) cls.push('tut-focus');
 
       const dmgText = w.hits > 1 ? `${w.hits}× ${w.dmg} dano` : `${w.dmg} dano`;
       const cdText = w.cd > 0 ? `⏳ ${w.cd}t` : (w.cdMax === 0 ? 'CD 0 ⚡' : `CD ${w.cdMax}`);
@@ -2792,8 +3140,34 @@
       btn.addEventListener('click', () => {
         if (animating) return;
         hoverWeaponUid = null;
+        const wMeta = E.computeGeneratedAttacks(state).weapons.find(x => x.uid === uid);
+        const prevWave = state.waveNumber;
+        const prevTurn = state.turn;
         const res = E.fireWeaponDirect(state, uid);
         if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+        const hadLaunch = state.timeline.some(b => b.type === 'PUSH' || b.type === 'EXPLODE');
+        recordEvent('weapon_fired', {
+          wave: prevWave,
+          turn: prevTurn,
+          pieceId: wMeta ? wMeta.pieceId : null,
+          level: wMeta ? wMeta.level : 1,
+          reactions: wMeta ? wMeta.reactions.map(r => r.id) : [],
+          kills: res.kills || 0,
+          extraTurn: !!res.extraTurn,
+          corpseLaunchHitAlly: hadLaunch && state.timeline.some(b => b.type === 'EXPLODE'),
+        });
+        if (tutorialStep === 3) {
+          tutorialStep = 0;
+          recordEvent('tutorial_step', { step: 3, completed: true });
+        }
+        if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') {
+          recordEvent('wave_cleared', {
+            wave: prevWave,
+            turnsUsed: prevTurn,
+            hpLeft: state.player.hp,
+            activeReactions: E.computeGeneratedAttacks(state).activeReactions.map(r => r.id),
+          });
+        }
         playTimeline(state.timeline, () => {
           if (state.phase === 'WAVE_CLEAR' || state.phase === 'VICTORY') sfx.win();
         });
@@ -2931,14 +3305,29 @@
       const gx = dropTarget.x;
       const gy = dropTarget.y;
       const prevReactCount = E.computeGeneratedAttacks(state).activeReactions.length;
+      const pieceSnapshot = { ...held };
       const res = E.placePieceOnGrid(state, held.uid, gx, gy, held.rot);
       if (!res.ok) {
         sfx.error();
         flashMessage(res.reason);
       } else {
-        const newCount = E.computeGeneratedAttacks(state).activeReactions.length;
-        if (newCount > prevReactCount) sfx.alchemy();
+        const synthAfter = E.computeGeneratedAttacks(state);
+        if (synthAfter.activeReactions.length > prevReactCount) sfx.alchemy();
         else sfx.graft();
+        recordEvent('grid_recombine', {
+          wave: state.waveNumber,
+          turn: state.turn,
+          phase: state.phase,
+          pieceId: pieceSnapshot.pieceId,
+          rot: pieceSnapshot.rot,
+          method: 'drag',
+          reactionsCount: synthAfter.activeReactions.length,
+        });
+        recordReactionsIgnited(synthAfter.activeReactions);
+        if (tutorialStep === 1 && synthAfter.activeReactions.some(r => r.id === 'SUPLEX')) {
+          tutorialStep = 2;
+          recordEvent('tutorial_step', { step: 1, completed: true });
+        }
         held = null;
         hoverCell = null;
         renderAll();
@@ -3024,6 +3413,7 @@
         if (isHeldPiece) cls.push('selected-piece');
         if (isLinked) cls.push('star-linked');
         else if (isProjected) cls.push('star-projected');
+        if (tutorialStep === 1 && x === 1 && y === 1 && !placed) cls.push('tut-focus');
 
         let inner = def
           ? `<div class="g-icon">${def.icon}</div><div class="g-lbl">${def.name}</div>`
@@ -3063,6 +3453,7 @@
         const clickedPiece = cellMap.get(`${gx},${gy}`);
         if (!held) return;
         const prevReactCount = E.computeGeneratedAttacks(state).activeReactions.length;
+        const pieceSnapshot = { ...held };
         const res = E.placePieceOnGrid(state, held.uid, gx, gy, held.rot);
         if (!res.ok) {
           if (clickedPiece && clickedPiece.uid !== held.uid) {
@@ -3077,10 +3468,24 @@
           flashMessage(res.reason);
           return;
         }
-        const newCount = E.computeGeneratedAttacks(state).activeReactions.length;
-        if (newCount > prevReactCount) sfx.alchemy();
+        const synthAfter = E.computeGeneratedAttacks(state);
+        if (synthAfter.activeReactions.length > prevReactCount) sfx.alchemy();
         else if (!res.noop) sfx.graft();
         if (!res.noop) {
+          recordEvent('grid_recombine', {
+            wave: state.waveNumber,
+            turn: state.turn,
+            phase: state.phase,
+            pieceId: pieceSnapshot.pieceId,
+            rot: pieceSnapshot.rot,
+            method: 'click',
+            reactionsCount: synthAfter.activeReactions.length,
+          });
+          recordReactionsIgnited(synthAfter.activeReactions);
+          if (tutorialStep === 1 && synthAfter.activeReactions.some(r => r.id === 'SUPLEX')) {
+            tutorialStep = 2;
+            recordEvent('tutorial_step', { step: 1, completed: true });
+          }
           held = null;
           hoverCell = null;
           renderAll();
@@ -3101,8 +3506,9 @@
     elReserveGrid.innerHTML = state.reservePieces.map(p => {
       const def = E.PIECES[p.pieceId];
       const active = held && held.uid === p.uid;
+      const tutFocus = tutorialStep === 1 && p.pieceId === 'TENDAO' && !active;
       return `
-        <button class="res-card ${active ? 'active' : ''}" data-ruid="${p.uid}">
+        <button class="res-card ${active ? 'active' : ''} ${tutFocus ? 'tut-focus' : ''}" data-ruid="${p.uid}">
           <div class="res-head">
             <span class="res-name">${def.icon} ${def.name}</span>
             <span class="res-kind ${def.kind === 'ORGAN' ? 'organ' : 'variation'}">${def.kind === 'ORGAN' ? 'Órgão' : 'Variação'}</span>
@@ -3139,7 +3545,26 @@
     if (animating) return;
     const res = E.movePlayerFree(state, delta);
     if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+    recordEvent('free_move', {
+      wave: state.waveNumber,
+      turn: state.turn,
+      kind: res.swapped ? 'swap' : 'step',
+    });
+    if (tutorialStep === 2) {
+      tutorialStep = 3;
+      recordEvent('tutorial_step', { step: 2, completed: true });
+    }
     playTimeline(state.timeline);
+  }
+
+  function doUndoFreeMove() {
+    if (animating) return;
+    const res = E.undoLastFreeMove(state);
+    if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+    recordEvent('free_move', { wave: state.waveNumber, turn: state.turn, kind: 'undo' });
+    if (tutorialStep === 3 && state.waveNumber === 1 && state.turn === 1) tutorialStep = 2;
+    sfx.click();
+    renderAll();
   }
 
   function restartGame() {
@@ -3149,6 +3574,9 @@
     dragState = null;
     hoverWeaponUid = null;
     animating = false;
+    tutorialStep = 1;
+    runEndRecorded = false;
+    pilotSession = createPilotSession(false);
     sfx.click();
     renderAll();
   }
@@ -3160,8 +3588,10 @@
     if (animating) return;
     const res = E.flipPlayerFree(state);
     if (!res.ok) { sfx.error(); flashMessage(res.reason); return; }
+    recordEvent('free_move', { wave: state.waveNumber, turn: state.turn, kind: 'flip' });
     playTimeline(state.timeline);
   });
+  if (btnUndoMove) btnUndoMove.addEventListener('click', doUndoFreeMove);
   btnWait.addEventListener('click', () => {
     if (animating) return;
     const res = E.waitGuardTurn(state);
@@ -3186,6 +3616,7 @@
     soundOn = !soundOn;
     btnSound.textContent = soundOn ? '🔊 Som' : '🔇 Mudo';
   });
+  if (btnPilotExport) btnPilotExport.addEventListener('click', downloadTelemetryJson);
   btnRestart.addEventListener('click', restartGame);
 
   window.addEventListener('contextmenu', ev => {
@@ -3203,6 +3634,7 @@
     else if ((k === 'a' || ev.key === 'ArrowLeft') && !btnLeft.disabled) { ev.preventDefault(); doFreeMove(-1); }
     else if ((k === 'd' || ev.key === 'ArrowRight') && !btnRight.disabled) { ev.preventDefault(); doFreeMove(1); }
     else if (k === 'f' && !btnFlip.disabled) { ev.preventDefault(); btnFlip.click(); }
+    else if (k === 'z' && btnUndoMove && !btnUndoMove.disabled) { ev.preventDefault(); doUndoFreeMove(); }
     else if (k === 'w' && !btnWait.disabled) { ev.preventDefault(); btnWait.click(); }
   });
 
